@@ -9,7 +9,8 @@ from datetime import datetime
 from urllib.parse import quote
 
 from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
@@ -475,6 +476,25 @@ class AdminLoginView(View):
 def admin_logout(request):
     logout(request)
     return redirect("adminpanel_login")
+
+
+@staff_required
+def account_password(request):
+    """Change your own password from the panel (Django's form: current password + the password rules in settings)."""
+    form = PasswordChangeForm(request.user, request.POST or None)
+    for field in form.fields.values():
+        field.widget.attrs["class"] = "ap-input"
+    form.fields["old_password"].widget.attrs.pop("autofocus", None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        update_session_auth_hash(request, user)  # stay signed in on this device
+        messages.success(request, "Password changed. Use the new password the next time you sign in.")
+        return redirect("adminpanel_password")
+    return render(
+        request,
+        "adminpanel/password.html",
+        {"form": form, "page_title": "Change password", "nav_items": nav_items("password")},
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -48,6 +48,22 @@ class AdminPanelTest(SeededTestCase):
         self.assertEqual(a.get("/admin/").status_code, 200)
         self.assertEqual(a.get(f"/admin/site-settings/{SiteSettings.load().pk}/change/").status_code, 200)
 
+    def test_change_password(self):
+        self.assertEqual(Client().get("/admin/account/password/").status_code, 302)  # signed-in staff only
+        a = self.admin_client()
+        self.assertContains(a.get("/admin/account/password/"), "Change password")
+        wrong = {
+            "old_password": "nope",
+            "new_password1": "Violet-River-Lantern-42",
+            "new_password2": "Violet-River-Lantern-42",
+        }
+        self.assertContains(a.post("/admin/account/password/", wrong), "ap-error")
+        good = dict(wrong, old_password="pw-tester-123")
+        self.assertEqual(a.post("/admin/account/password/", good).status_code, 302)
+        self.assertEqual(a.get("/admin/").status_code, 200)  # still signed in on this device
+        self.admin_user.refresh_from_db()
+        self.assertTrue(self.admin_user.check_password("Violet-River-Lantern-42"))
+
     def test_section_form_saves(self):
         s = Section.objects.get(page__slug="home", layout="home_hero")
         r = self.admin_client().post(f"/admin/sections/{s.pk}/change/", section_post(s, title="Saved Through Admin"))

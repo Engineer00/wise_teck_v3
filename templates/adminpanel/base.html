@@ -40,6 +40,10 @@
           <span class="ap-nav-icon" data-icon="external"></span>
           <span class="ap-nav-label">View site</span>
         </a>
+        <a href="{% url 'adminpanel_password' %}" class="ap-nav-link ap-nav-muted{% if request.resolver_match.url_name == 'adminpanel_password' %} is-active{% endif %}">
+          <span class="ap-nav-icon" data-icon="lock"></span>
+          <span class="ap-nav-label">Change password</span>
+        </a>
         <a href="{% url 'adminpanel_logout' %}" class="ap-nav-link ap-nav-muted">
           <span class="ap-nav-icon" data-icon="logout"></span>
           <span class="ap-nav-label">Log out</span>
