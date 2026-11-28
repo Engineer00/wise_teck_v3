@@ -1755,7 +1755,7 @@ class Command(BaseCommand):
             self.stdout.write(f"  {page.get_absolute_url():32s} {len(sections)} sections")
 
     def original_content(self):
-        """Blog, team and services from the original site (via v1); its four real stories are added unpublished."""
+        """Blog, team and services from the original site (via v1), and its four real stories (published since 28 Nov)."""
         path = SEED / "original_content.json"
         if not path.exists():
             return
@@ -1776,7 +1776,7 @@ class Command(BaseCommand):
                 image=file_or_blank(s.get("image")),
                 display_order=10 + n,
                 is_featured=False,
-                is_active=False,
+                is_active=True,
             )
         for t in data.get("team", []):
             TeamMember.objects.create(

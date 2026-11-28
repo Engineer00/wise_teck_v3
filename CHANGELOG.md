@@ -13,6 +13,17 @@ How to run, test and deploy the site: [README.md](README.md) and [DEPLOY.md](DEP
 | **Server folder** | `/srv/wiseteck/app` (code), `/srv/wiseteck/.env` (settings), `/srv/wiseteck/app/media` (uploads). dehleze.store lives separately in `/home/dehleze/` and is never touched |
 | **Passwords** | The server `root` and live admin passwords were changed to strong random ones on 21 Nov 2026 and shared privately. They are never written in this repository (it is public) |
 
+## 2026-11-28: page audit, four real success stories published
+
+- Checked against the owner's page list: all 14 pages answer at their addresses with their own title and heading;
+  blog posts and story pages open; draft preview works (visitors are sent to sign in, staff see a preview bar,
+  `noindex`); every internal menu and footer link answers.
+- The four real stories from the original site (Rimisha, Kinza, Noor Sayyam, Umm-e-Rubab) were seeded unpublished,
+  so their pages answered "not found". Published with the owner's approval: data migration `0020` switches on only
+  stories still exactly as seeded (unpublished, no go-live time); the seed now publishes them too. They appear on
+  the home slider, the stories list and the sitemap. Aima Asif and Noshaba keep their short quote (no full story
+  yet, so no sitemap entry by design).
+
 ## 2026-11-28: faster pages (server side), nothing visible changed
 
 - Measured first: on a throttled phone profile the live home page painted after 5-9 s. Two causes: the server

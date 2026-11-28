@@ -71,12 +71,17 @@ class EditingTest(SeededTestCase):
         self.assertContains(Client().get("/"), ">Careers</a>")
 
     def test_publishing_a_story_adds_a_slide(self):
-        self.assertEqual(Client().get("/").content.count(b'class="st-slide"'), 2)
-        story = SuccessStory.objects.filter(is_active=False).first()
+        live = SuccessStory.objects.filter(is_active=True).count()
+        self.assertEqual(live, 6)  # two seeded quotes + the four real stories from the original site
+        self.assertEqual(Client().get("/").content.count(b'class="st-slide"'), live)
+        story = SuccessStory.objects.exclude(description="").first()
+        story.is_active = False
+        story.save()
+        self.assertEqual(Client().get("/").content.count(b'class="st-slide"'), live - 1)
+        self.assertEqual(Client().get(story.get_absolute_url()).status_code, 404)
         story.is_active = True
         story.save()
-        home = Client().get("/").content
-        self.assertEqual(home.count(b'class="st-slide"'), 3)
+        self.assertEqual(Client().get("/").content.count(b'class="st-slide"'), live)
         self.assertEqual(Client().get(story.get_absolute_url()).status_code, 200)
 
 

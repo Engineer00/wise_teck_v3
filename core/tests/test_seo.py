@@ -9,7 +9,7 @@ from html.parser import HTMLParser
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 
-from core.models import BlogPost, Page, Redirect, SiteSettings
+from core.models import BlogPost, Page, Redirect, SiteSettings, SuccessStory
 
 from .base import SeededTestCase
 
@@ -114,7 +114,11 @@ class CrawlFilesTest(SeededTestCase):
         self.assertTrue(r["Content-Type"].startswith("application/xml"))
         ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
         locs = [u.find(ns + "loc").text for u in ET.fromstring(r.content)]
-        expected = Page.objects.live().filter(is_active=True).count() + BlogPost.objects.live().count()
+        expected = (
+            Page.objects.live().filter(is_active=True).count()
+            + BlogPost.objects.live().count()
+            + SuccessStory.objects.live().exclude(description="").count()  # stories with a full story only
+        )
         self.assertEqual(len(locs), expected)
         self.assertFalse(any("draft" in u or "preview" in u for u in locs))
 
