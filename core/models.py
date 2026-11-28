@@ -126,6 +126,13 @@ class SiteSettings(models.Model):
         blank=True,
         help_text='Only the content="…" value of Google\'s verification meta tag.',
     )
+    bing_verification = models.CharField(
+        "Bing Webmaster Tools code",
+        max_length=120,
+        blank=True,
+        help_text='Optional. The content="…" value of Bing\'s msvalidate.01 meta tag (Bing also powers Yahoo and '
+        "DuckDuckGo results). Pasting the whole tag works too.",
+    )
     robots_extra = models.TextField(
         "Extra robots.txt rules",
         blank=True,

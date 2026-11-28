@@ -4,6 +4,8 @@ Every form is built from its model; StyledForm gives each widget the panel's cla
 fields appear in the panel automatically.
 """
 
+import re
+
 from django import forms
 from django.forms import inlineformset_factory, modelform_factory
 
@@ -354,6 +356,22 @@ class SiteSettingsBase(StyledForm):
         super().__init__(*args, **kwargs)
         for name in self.COLOURS:
             self.fields[name].widget = forms.TextInput(attrs={"type": "color", "class": "ap-input ap-color"})
+
+    @staticmethod
+    def _verification_code(value):
+        """Keep only the code: people often paste Google's / Bing's whole <meta … content="CODE"> tag."""
+        value = (value or "").strip()
+        m = re.search(r"""content\s*=\s*["']([^"']+)["']""", value)
+        code = m.group(1).strip() if m else value
+        if code and not re.fullmatch(r"[A-Za-z0-9_\-=.+/]{8,120}", code):
+            raise forms.ValidationError("Paste only the code from the verification tag (letters, digits, - and _).")
+        return code
+
+    def clean_google_verification(self):
+        return self._verification_code(self.cleaned_data.get("google_verification"))
+
+    def clean_bing_verification(self):
+        return self._verification_code(self.cleaned_data.get("bing_verification"))
 
     def clean(self):
         data = super().clean()

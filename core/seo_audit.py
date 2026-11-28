@@ -160,6 +160,12 @@ def audit():
         "Connect Google Search Console (Site Settings → Google Search Console code) to see your searches.",
         settings_url,
     )
+    r.check(
+        bool(site.bing_verification),
+        "tip",
+        "Optional: add the site to Bing Webmaster Tools (Site Settings → Bing Webmaster Tools code).",
+        settings_url,
+    )
     r.check(bool(site.ga_id), "tip", "Add a Google Analytics ID for detailed visitor reports (optional).", settings_url)
 
     order = {"error": 0, "warn": 1, "tip": 2}

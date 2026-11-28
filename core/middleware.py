@@ -5,6 +5,21 @@ from django.http import HttpResponsePermanentRedirect, HttpResponseRedirect
 from .models import Redirect
 
 
+class WwwRedirectMiddleware:
+    """www.wiseteck.dev/… → wiseteck.dev/… (301), so every page has one address for search engines. Done here rather
+    than in Nginx, whose configuration is shared with another site on the server. The host has already been checked
+    against ALLOWED_HOSTS by get_host(), so this can never redirect to another site."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        host = request.get_host()
+        if host.lower().startswith("www.") and len(host) > 4:
+            return HttpResponsePermanentRedirect(f"{request.scheme}://{host[4:]}{request.get_full_path()}")
+        return self.get_response(request)
+
+
 class RedirectFallbackMiddleware:
     """When an address is not found, send the visitor to its new address if one is listed in Admin → Redirects."""
 

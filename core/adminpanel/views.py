@@ -230,6 +230,7 @@ RESOURCES = {
                     "city",
                     "country_code",
                     "google_verification",
+                    "bing_verification",
                     "ga_id",
                     "trend_keywords",
                     "robots_extra",
@@ -548,6 +549,7 @@ def _google_tools(site, base):
         "pagespeed": f"https://pagespeed.web.dev/analysis?url={home}",
         "rich_results": f"https://search.google.com/test/rich-results?url={home}",
         "business": "https://business.google.com/",
+        "bing": "https://www.bing.com/webmasters/",
     }
 
 

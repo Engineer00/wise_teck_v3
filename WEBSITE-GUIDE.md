@@ -191,7 +191,8 @@ Technical SEO is built into the site and runs by itself. Being found also takes 
    problems, real-visitor speed and the websites that link to you. Paste its verification code into Site Settings
    and submit the sitemap (the dashboard's Google tools panel has the link and a Copy button).
 2. **Bing Webmaster Tools**: one click to import from Search Console. Bing's index also feeds ChatGPT search and
-   Copilot.
+   Copilot. If you add the site by hand instead, choose the meta tag method and paste its code into Site Settings →
+   *Bing Webmaster Tools code* (the whole tag works too: only the code is kept).
 3. **Google Business Profile**: the Maps and local listing for 48-Main Gulberg, Lahore, with hours, photos and
    reviews. This drives "near me" searches.
 

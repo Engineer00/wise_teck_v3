@@ -181,6 +181,7 @@ def page_seo(request, page, sections, preview=False, paged=None):
         "image": absolute(base, image),
         "site_name": site.seo_name or site.site_name,
         "google": site.google_verification,
+        "bing": site.bing_verification,
     }
     graph = []
     if live.slug == "home":
@@ -221,6 +222,7 @@ def detail_seo(request, kind, obj, title, description, image, parent=None, paren
         "image": img,
         "site_name": site.seo_name or site.site_name,
         "google": site.google_verification,
+        "bing": site.bing_verification,
     }
     crumbs = [("Home", "/")]
     if parent is not None:

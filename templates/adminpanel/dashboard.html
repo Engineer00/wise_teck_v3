@@ -85,6 +85,7 @@
       {% if google.trends %}<li><a href="{{ google.trends }}" target="_blank" rel="noopener"><b>Google Trends</b><span>Interest in your keywords over the last 12 months.</span></a></li>{% endif %}
       <li><a href="{{ google.pagespeed }}" target="_blank" rel="noopener"><b>PageSpeed Insights</b><span>Speed and Core Web Vitals of the home page, measured by Google.</span></a></li>
       <li><a href="{{ google.rich_results }}" target="_blank" rel="noopener"><b>Rich Results Test</b><span>Checks the structured data Google reads: organisation, articles, breadcrumbs.</span></a></li>
+      <li><a href="{{ google.bing }}" target="_blank" rel="noopener"><b>Bing Webmaster Tools</b><span>The same for Bing, Yahoo and DuckDuckGo: add the site (it can import from Search Console), then submit the sitemap.</span></a></li>
       <li><a href="{{ google.business }}" target="_blank" rel="noopener"><b>Google Business Profile</b><span>Your listing on Google Maps and local search: hours, photos, reviews.</span></a></li>
     </ul>
     {% if google.searches %}<p class="ap-help">Search Google as a visitor would: {% for k, url in google.searches %}<a class="ap-link" href="{{ url }}" target="_blank" rel="noopener">{{ k }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}. Change the keywords in <a class="ap-link" href="{{ settings_url }}">Site Settings</a>.</p>{% endif %}

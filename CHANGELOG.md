@@ -13,6 +13,26 @@ How to run, test and deploy the site: [README.md](README.md) and [DEPLOY.md](DEP
 | **Server folder** | `/srv/wiseteck/app` (code), `/srv/wiseteck/.env` (settings), `/srv/wiseteck/app/media` (uploads). dehleze.store lives separately in `/home/dehleze/` and is never touched |
 | **Passwords** | The server `root` and live admin passwords were changed to strong random ones on 21 Nov 2026 and shared privately. They are never written in this repository (it is public) |
 
+## 2026-11-29: SEO and final test checklists
+
+- Checked on the live site (read only): wiseteck.dev, http → https, robots.txt, sitemap.xml (16 addresses, all 200,
+  all https://wiseteck.dev), the 14 pages, blog posts, navigation and footer links, every link and photo on every
+  page at phone width, valid structured data (JSON-LD) for rich results, the mobile menu, the contact form layout on
+  a phone, the admin sign-in page and dehleze.store: all pass. Lighthouse (phone): accessibility, best practices and
+  SEO 100, performance 58; its biggest saving, text compression, is the gzip step of the pending deploy.
+- **www.wiseteck.dev now redirects** (301) to wiseteck.dev, path and query kept: it served a second copy of every page.
+  Done in Django (`WwwRedirectMiddleware`) so the shared Nginx file stays untouched; the host is checked against
+  ALLOWED_HOSTS first, so it cannot redirect anywhere else.
+- **Bing Webmaster Tools code** in Site Settings (migration `0022`), printed as `msvalidate.01`; both verification
+  fields keep only the code when the whole meta tag is pasted, and refuse anything else. Bing link on the dashboard's
+  tools panel, and an optional tip in the health check.
+- Contact form: submitted on a phone (local copy), the page lands on the form with the thank-you notice in view and the
+  message in the admin inbox. New test: the alert email goes to every address in Site Settings, and a mail-server
+  failure never loses the message or shows the visitor an error.
+- Still to do by people (accounts and the server): verify the domain in Search Console and paste its code, submit the
+  sitemap, optionally Bing, change the live admin password, download a backup, and deploy (story pages appear in the
+  sitemap after migration 0020 runs).
+
 ## 2026-11-29: home ecosystem: smaller icons and card
 
 - The three program icons around the logo: 92 → 76px on desktop, 64 → 56px on phones (labels moved in to keep the

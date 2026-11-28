@@ -6,6 +6,7 @@ import os
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 
@@ -164,3 +165,36 @@ class ImageOptimisationTest(SeededTestCase):
             self.assertLess(os.path.getsize(s.share_image.path), len(big.getvalue()))
         finally:
             os.remove(s.share_image.path)
+
+
+class VerificationCodesTest(SeededTestCase):
+    def test_google_and_bing_codes_print_in_the_head(self):
+        SiteSettings.objects.filter(pk=1).update(google_verification="g-code-12345", bing_verification="B1NG0CODE99")
+        for url in ("/", "/about/"):
+            html = Client().get(url).content.decode()
+            self.assertIn('<meta name="google-site-verification" content="g-code-12345"/>', html)
+            self.assertIn('<meta name="msvalidate.01" content="B1NG0CODE99"/>', html)
+
+    def test_pasting_the_whole_tag_keeps_only_the_code(self):
+        from core.adminpanel.forms import SiteSettingsForm
+
+        form = SiteSettingsForm
+        self.assertEqual(
+            form._verification_code('<meta name="msvalidate.01" content="ABC123DEF456" />'), "ABC123DEF456"
+        )
+        self.assertEqual(form._verification_code("  plain-code_123  "), "plain-code_123")
+        self.assertEqual(form._verification_code(""), "")
+        with self.assertRaises(ValidationError):
+            form._verification_code("<script>alert(1)</script>")
+
+
+class WwwRedirectTest(SeededTestCase):
+    def test_www_goes_to_the_main_address(self):
+        from django.test import override_settings
+
+        with override_settings(ALLOWED_HOSTS=["wiseteck.dev", "www.wiseteck.dev"]):
+            r = Client().get("/about/?x=1", HTTP_HOST="www.wiseteck.dev", secure=True)
+            self.assertEqual(r.status_code, 301)
+            self.assertEqual(r["Location"], "https://wiseteck.dev/about/?x=1")
+            self.assertEqual(Client().get("/about/", HTTP_HOST="wiseteck.dev", secure=True).status_code, 200)
+            self.assertEqual(Client().get("/", HTTP_HOST="www.evil.example").status_code, 400)  # never an open redirect

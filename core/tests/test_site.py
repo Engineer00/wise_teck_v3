@@ -113,3 +113,21 @@ class ContactFormTest(SeededTestCase):
         m = ContactMessage.objects.get()
         self.assertEqual((m.name, m.interest, m.page), ("Ali Test", "Wise College", "/contact/"))
         self.assertContains(r, "form-msg--success")
+
+    def test_alert_email_is_sent_and_a_mail_failure_never_loses_the_message(self):
+        from unittest import mock
+
+        from django.core import mail
+
+        from core.models import ContactMessage
+
+        SiteSettings.objects.filter(pk=1).update(notify_email="office@example.com, head@example.com")
+        data = {"name": "Sara", "phone": "+92 300 7654321", "email": "s@example.com", "message": "Admission?"}
+        Client().post("/contact/", data)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["office@example.com", "head@example.com"])
+        self.assertIn("Admission?", mail.outbox[0].body)
+        with mock.patch("core.views.send_mail", side_effect=OSError("SMTP down")):
+            r = Client().post("/contact/", dict(data, name="Bilal"), follow=True)
+        self.assertTrue(ContactMessage.objects.filter(name="Bilal").exists())
+        self.assertContains(r, "form-msg--success")
