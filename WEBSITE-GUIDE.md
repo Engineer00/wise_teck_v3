@@ -35,6 +35,11 @@ for a draft).
 | Contact messages | Read what visitors send through the contact form |
 | Redirects | Send an old web address to a new one. Changing a page's address adds this automatically |
 | Dashboard | Visitor numbers (no cookies), a search-engine health check with fixes in plain words, and the daily Lighthouse scores |
+| Media Library | Every uploaded photo in one place: where each is used (with a link), upload new photos, **Copy link** to reuse a photo in any "…or image link" field, delete photos nothing uses |
+| Order by dragging | Drag the ⠿ handle to reorder the sections of a page, and programs, footer columns, success stories, team, services and courses; it saves by itself |
+| Several at once | Tick rows in a list, then show, hide or delete them together (messages: mark read / unread). Pages are deleted one at a time |
+| Users (Admins only) | Add people who may sign in, as **Editor** (all website content) or **Admin** (also users); block or remove an account. Nobody can remove their own access, and there is always one Admin |
+| Change password | Your own password, from the sidebar |
 
 ## What still needs a developer
 

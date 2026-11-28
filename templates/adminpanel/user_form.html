@@ -1,0 +1,44 @@
+{% extends "adminpanel/base.html" %}
+
+{% block topbar_meta %}
+<p class="ap-topbar-sub">{% if object %}{% if is_self %}This is your own account{% else %}Editing · {{ object.username }}{% endif %}{% else %}Create a new panel user{% endif %}</p>
+{% endblock %}
+
+{% block content %}
+<div class="ap-form-layout">
+  <form method="post" class="ap-panel ap-form-panel" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="ap-flash ap-flash-error">{{ form.non_field_errors }}</div>{% endif %}
+    {% for title, fields in groups %}
+    <fieldset class="ap-fieldset">
+      <legend class="ap-legend">{{ title }}</legend>
+      <div class="ap-form-grid">
+        {% for field in fields %}{% include "adminpanel/_field.html" %}{% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+    <div class="ap-form-actions">
+      <button type="submit" class="ap-btn ap-btn-primary">{% if object %}Save changes{% else %}Create user{% endif %}</button>
+      <a class="ap-btn" href="{% url 'adminpanel_users' %}">Cancel</a>
+      {% if object and not is_self %}<a class="ap-btn ap-btn-danger" href="{% url 'adminpanel_user_delete' object.pk %}">Delete</a>{% endif %}
+    </div>
+  </form>
+
+  <aside class="ap-panel ap-meta-panel">
+    {% if object %}
+    <h2>Account info</h2>
+    <dl class="ap-dl">
+      <div><dt>Joined</dt><dd>{{ object.date_joined|date:"M d, Y" }}</dd></div>
+      <div><dt>Last sign-in</dt><dd>{{ object.last_login|date:"M d, Y H:i"|default:"Never" }}</dd></div>
+    </dl>
+    {% else %}
+    <h2>Before you add someone</h2>
+    {% endif %}
+    <ul class="ap-side-list">
+      <li><b>Editor</b> can change all website content but not users. Choose this for most people.</li>
+      <li><b>Admin</b> can also add, block and remove users.</li>
+      <li>Share the password privately (not by email or a group chat), and ask them to change it under <b>Change password</b> after signing in.</li>
+    </ul>
+  </aside>
+</div>
+{% endblock %}

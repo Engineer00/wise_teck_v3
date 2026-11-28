@@ -1,0 +1,69 @@
+{% extends "adminpanel/base.html" %}
+
+{% block topbar_meta %}
+<p class="ap-topbar-sub">{{ total }} file{{ total|pluralize }} · {{ total_size }}</p>
+{% endblock %}
+
+{% block content %}
+<section class="ap-panel ap-upload">
+  <form method="post" action="{% url 'adminpanel_media_upload' %}" enctype="multipart/form-data" class="ap-upload-form">
+    {% csrf_token %}
+    <label class="ap-dropzone" data-dropzone>
+      <span class="ap-nav-icon ap-dropzone-icon" data-icon="upload"></span>
+      <span class="ap-dropzone-text"><strong>Choose photos</strong> or drop them here</span>
+      <span class="ap-help" data-dropzone-files>JPG, PNG, WebP or GIF · up to 15 MB each · large photos are resized automatically</span>
+      <input class="ap-sr" type="file" name="files" accept="{{ accept }}" multiple required data-dropzone-input>
+    </label>
+    <button type="submit" class="ap-btn ap-btn-primary">Upload</button>
+  </form>
+  <p class="ap-help">To use a photo anywhere: <b>Copy link</b>, then paste it into an “…or image link” field (sections, cards, stories). The website then serves it in sizes that fit each screen.</p>
+</section>
+
+<div class="ap-toolbar">
+  <form method="get" class="ap-search-form" role="search">
+    <input class="ap-input" type="search" name="q" value="{{ q }}" placeholder="Search file names…">
+    {% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
+    <button type="submit" class="ap-btn">Search</button>
+  </form>
+  <nav class="ap-tabs" aria-label="Show">
+    <a class="ap-tab{% if not show %} is-active{% endif %}" href="?{% if q %}q={{ q|urlencode }}{% endif %}">All <span>{{ total }}</span></a>
+    <a class="ap-tab{% if show == 'used' %} is-active{% endif %}" href="?show=used{% if q %}&q={{ q|urlencode }}{% endif %}">In use <span>{{ counts.used }}</span></a>
+    <a class="ap-tab{% if show == 'history' %} is-active{% endif %}" href="?show=history{% if q %}&q={{ q|urlencode }}{% endif %}">Only in history <span>{{ counts.history }}</span></a>
+    <a class="ap-tab{% if show == 'unused' %} is-active{% endif %}" href="?show=unused{% if q %}&q={{ q|urlencode }}{% endif %}">Not used <span>{{ counts.unused }}</span></a>
+  </nav>
+</div>
+
+{% if files %}
+<ul class="ap-media-grid">
+  {% for f in files %}
+  <li class="ap-media-card">
+    <a class="ap-media-thumb" href="{{ f.url }}" target="_blank" rel="noopener" title="Open full size">
+      {% if f.is_photo %}<img src="{{ f.thumb }}" alt="" loading="lazy" decoding="async">{% else %}<span class="ap-nav-icon" data-icon="file"></span>{% endif %}
+    </a>
+    <div class="ap-media-body">
+      <strong class="ap-media-name" title="{{ f.name }}">{{ f.file }}</strong>
+      <span class="ap-help">{% if f.folder %}{{ f.folder }} · {% endif %}{{ f.size_label }}</span>
+      {% if f.state == "used" %}
+      <details class="ap-media-uses">
+        <summary><span class="ap-badge ap-badge-yes">In use · {{ f.used_in|length }}</span></summary>
+        <ul>{% for label, link in f.used_in %}<li>{% if link %}<a href="{{ link }}">{{ label }}</a>{% else %}{{ label }}{% endif %}</li>{% endfor %}</ul>
+      </details>
+      {% elif f.state == "history" %}<span class="ap-badge ap-badge-warn" title="Not on the website now, but an older version in the history uses it">Only in history</span>
+      {% else %}<span class="ap-badge ap-badge-no">Not used</span>{% endif %}
+    </div>
+    <div class="ap-media-actions">
+      <button type="button" class="ap-btn ap-btn-sm" data-copy="{{ f.url }}">Copy link</button>
+      {% if f.state != "used" %}
+      <form method="post" action="{% url 'adminpanel_media_delete' %}" data-confirm="Delete “{{ f.file }}”?{% if f.state == 'history' %} An older version in the history uses it: restoring that version would show no photo.{% endif %} This cannot be undone.">
+        {% csrf_token %}<input type="hidden" name="name" value="{{ f.name }}"><input type="hidden" name="back_query" value="{{ request.GET.urlencode }}">
+        <button type="submit" class="ap-btn ap-btn-sm ap-btn-danger">Delete</button>
+      </form>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="ap-panel"><div class="ap-empty-state"><p>No files found.</p></div></div>
+{% endif %}
+{% endblock %}

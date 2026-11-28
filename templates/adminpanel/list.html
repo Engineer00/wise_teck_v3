@@ -36,22 +36,41 @@
   </div>
 </div>
 
+{% if rows and bulk_actions %}
+<form method="post" action="{% url 'adminpanel_bulk' resource %}" id="apBulk" class="ap-bulk" data-bulk data-confirm="Apply this action to the ticked rows?" data-delete-confirm="{% if meta.no_history %}Delete the ticked rows? This cannot be undone.{% else %}Delete the ticked rows? Each one is kept in the version history, so it can be restored.{% endif %}">
+  {% csrf_token %}<input type="hidden" name="back" value="{{ request.get_full_path }}">
+  <span class="ap-bulk-count" data-bulk-count>Tick rows to act on several at once</span>
+  <label><span class="ap-sr">Action</span>
+    <select class="ap-input ap-select" name="action" data-bulk-action>
+      <option value="">Choose an action…</option>
+      {% for value, text in bulk_actions %}<option value="{{ value }}">{{ text }}</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit" class="ap-btn" data-bulk-apply disabled>Apply</button>
+</form>
+{% endif %}
+{% if sortable and rows %}<p class="ap-help ap-sort-help">{% if can_sort %}Drag <span class="ap-drag-sample" aria-hidden="true"></span> to change the order on the website; it saves by itself.{% else %}Clear the search and filters to change the order by dragging.{% endif %}</p>{% endif %}
+
 <div class="ap-panel ap-table-wrap">
   {% if rows %}
   <table class="ap-table">
     <thead>
       <tr>
+        {% if can_sort %}<th class="ap-th-drag"><span class="ap-sr">Order</span></th>{% endif %}
+        {% if bulk_actions %}<th class="ap-th-check"><input type="checkbox" class="ap-check" data-bulk-all aria-label="Tick all rows"></th>{% endif %}
         {% for name, label in meta.list_fields %}
         <th>{{ label }}</th>
         {% endfor %}
         <th class="ap-th-actions">Actions</th>
       </tr>
     </thead>
-    <tbody>
+    <tbody{% if can_sort %} data-sort-url="{% url 'adminpanel_reorder' resource %}"{% endif %}>
       {% for row in rows %}
-      <tr{% if resource == 'messages' and not row.obj.is_read %} class="ap-row-unread"{% endif %}>
+      <tr data-id="{{ row.obj.pk }}"{% if resource == 'messages' and not row.obj.is_read %} class="ap-row-unread"{% endif %}>
+        {% if can_sort %}<td class="ap-td-drag"><button type="button" class="ap-drag" aria-label="Move “{{ row.cells.0.value }}”: drag, or use the arrow keys" title="Drag to reorder"></button></td>{% endif %}
+        {% if bulk_actions %}<td class="ap-td-check"><input type="checkbox" class="ap-check" name="ids" value="{{ row.obj.pk }}" form="apBulk" data-bulk-item aria-label="Tick “{{ row.cells.0.value }}”"></td>{% endif %}
         {% for cell in row.cells %}
-        <td>
+        <td{% if cell.name == meta.sortable %} data-order-cell{% endif %}>
           {% if cell.type == 'bool' %}
             {% if cell.value %}
             <span class="ap-badge ap-badge-yes">Yes</span>

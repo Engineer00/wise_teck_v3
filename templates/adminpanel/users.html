@@ -1,0 +1,62 @@
+{% extends "adminpanel/base.html" %}
+
+{% block topbar_meta %}
+<p class="ap-topbar-sub">{{ total_count }} user{{ total_count|pluralize }} · who can sign in to this panel</p>
+{% endblock %}
+
+{% block content %}
+<div class="ap-toolbar">
+  <form method="get" class="ap-search-form" role="search">
+    <input class="ap-input" type="search" name="q" value="{{ q }}" placeholder="Search users…">
+    <button type="submit" class="ap-btn">Search</button>
+  </form>
+  <div class="ap-toolbar-actions">
+    <a class="ap-btn ap-btn-primary" href="{% url 'adminpanel_user_add' %}">Add User</a>
+  </div>
+</div>
+
+<div class="ap-panel ap-table-wrap">
+  {% if rows %}
+  <table class="ap-table">
+    <thead>
+      <tr><th>User</th><th>Email</th><th>Role</th><th>Can sign in</th><th>Last sign-in</th><th class="ap-th-actions">Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}{% with u=row.user %}
+      <tr>
+        <td>
+          <a class="ap-cell-link ap-user-cell" href="{% url 'adminpanel_user_change' u.pk %}">
+            <span class="ap-avatar ap-avatar-sm">{{ u.username|slice:":1"|upper }}</span>
+            <span><strong>{{ u.get_full_name|default:u.username }}</strong>{% if u.get_full_name %}<span class="ap-help">{{ u.username }}</span>{% endif %}</span>
+          </a>
+          {% if u == request.user %}<span class="ap-badge ap-badge-you">You</span>{% endif %}
+        </td>
+        <td>{{ u.email|default:"—" }}</td>
+        <td>
+          {% if row.role == "admin" %}<span class="ap-badge ap-badge-role-admin">Admin</span>
+          {% elif row.role == "editor" %}<span class="ap-badge ap-badge-role-editor">Editor</span>
+          {% else %}<span class="ap-badge ap-badge-no">No panel access</span>{% endif %}
+        </td>
+        <td>{% if u.is_active %}<span class="ap-badge ap-badge-yes">Yes</span>{% else %}<span class="ap-badge ap-badge-no">Blocked</span>{% endif %}</td>
+        <td>{{ u.last_login|date:"M d, Y H:i"|default:"Never" }}</td>
+        <td class="ap-actions">
+          <a class="ap-action" href="{% url 'adminpanel_user_change' u.pk %}">Edit</a>
+          {% if u != request.user %}<a class="ap-action ap-action-danger" href="{% url 'adminpanel_user_delete' u.pk %}">Delete</a>{% endif %}
+        </td>
+      </tr>
+      {% endwith %}{% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="ap-empty-state"><p>No users found.</p></div>
+  {% endif %}
+</div>
+
+<section class="ap-panel ap-roles-help">
+  <h2>Roles</h2>
+  <dl class="ap-dl">
+    <div><dt><span class="ap-badge ap-badge-role-admin">Admin</span></dt><dd>Everything in this panel, including adding and removing users.</dd></div>
+    <div><dt><span class="ap-badge ap-badge-role-editor">Editor</span></dt><dd>All website content: pages, sections, menu, footer, stories, blog, team, services, courses, media and messages. Cannot manage users.</dd></div>
+  </dl>
+</section>
+{% endblock %}

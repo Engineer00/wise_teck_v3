@@ -115,16 +115,18 @@
 <section class="ap-panel ap-children">
   <div class="ap-panel-head">
     <h2>Sections on this page</h2>
+    {% if children %}<p class="ap-help">Drag <span class="ap-drag-sample" aria-hidden="true"></span> to change the order of the sections; it saves by itself and is kept in the version history.</p>{% endif %}
     <a class="ap-btn ap-btn-primary" href="{% url 'adminpanel_add' 'sections' %}?page={{ object.pk }}">+ Add section</a>
   </div>
   {% if children %}
   <div class="ap-table-wrap">
     <table class="ap-table">
-      <thead><tr><th>Order</th><th>Layout</th><th>Title</th><th>Show</th><th class="ap-th-actions">Actions</th></tr></thead>
-      <tbody>
+      <thead><tr><th class="ap-th-drag"><span class="ap-sr">Move</span></th><th>Order</th><th>Layout</th><th>Title</th><th>Show</th><th class="ap-th-actions">Actions</th></tr></thead>
+      <tbody data-sort-url="{% url 'adminpanel_reorder_sections' object.pk %}">
         {% for s in children %}
-        <tr>
-          <td>{{ s.order }}</td>
+        <tr data-id="{{ s.pk }}">
+          <td class="ap-td-drag"><button type="button" class="ap-drag" aria-label="Move section “{{ s.title|default:s.get_layout_display }}”: drag, or use the arrow keys" title="Drag to reorder"></button></td>
+          <td data-order-cell>{{ s.order }}</td>
           <td>{{ s.get_layout_display }}</td>
           <td><a class="ap-cell-link" href="{% url 'adminpanel_change' 'sections' s.pk %}">{{ s.title|default:s.eyebrow|default:"—" }}</a></td>
           <td>{% if s.is_active %}<span class="ap-badge ap-badge-yes">Yes</span>{% else %}<span class="ap-badge ap-badge-no">No</span>{% endif %}</td>

@@ -13,6 +13,25 @@ How to run, test and deploy the site: [README.md](README.md) and [DEPLOY.md](DEP
 | **Server folder** | `/srv/wiseteck/app` (code), `/srv/wiseteck/.env` (settings), `/srv/wiseteck/app/media` (uploads). dehleze.store lives separately in `/home/dehleze/` and is never touched |
 | **Passwords** | The server `root` and live admin passwords were changed to strong random ones on 21 Nov 2026 and shared privately. They are never written in this repository (it is public) |
 
+## 2026-11-29: admin panel: users, media library, drag-and-drop order, bulk actions
+
+- **Users** (`/admin/users/`, Admins only): add, edit, block and delete panel accounts with two roles, Editor
+  (staff: all content) and Admin (superuser: also users). Django's password rules apply. Guards: nobody can change
+  their own role, block or delete themselves, and the last active Admin cannot be removed. A deleted user's changes
+  stay in the version history (author shown as "—"). Plus **Change password** for the signed-in user.
+- **Media Library** (`/admin/media/`): every uploaded file (not the generated WebP copies) with where it is used and a
+  link to that screen; filters In use / Only in history / Not used; upload several photos at once (JPG, PNG, WebP,
+  GIF up to 15 MB, checked to be real photos, shrunk like every upload; no SVG, it can carry scripts); **Copy link**
+  to reuse a photo in any "…or image link" field; delete only when nothing on the site uses it (its copies go too).
+- **Drag-and-drop order**: sections of a page (kept in the page's version history) and the programs, footer, stories,
+  team, services and courses lists, by mouse, touch or arrow keys; saves at once and renumbers 10, 20, 30…; only on
+  the whole, unfiltered list.
+- **Bulk actions** on every list: tick rows (or all), then show / hide, mark read / unread, or delete; each change is
+  kept in the version history. Pages are not bulk-deleted (a page takes its sections with it).
+- Fixed: the Actions cell in admin tables broke the row (height, border and highlight out of line).
+- 11 new tests (120 in all); checked in a browser: dragging saves and survives a reload, keyboard reordering, bulk
+  selection, no script errors, no sideways scrolling on a phone.
+
 ## 2026-11-28: page audit, four real success stories published
 
 - Checked against the owner's page list: all 14 pages answer at their addresses with their own title and heading;

@@ -14,7 +14,7 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -172,6 +172,7 @@ RESOURCES = {
     "programs": {
         "group": "Website",
         "model": Program,
+        "sortable": "order",
         "form": F.ProgramForm,
         "label": "Programs",
         "singular": "Program",
@@ -183,6 +184,7 @@ RESOURCES = {
     "footer": {
         "group": "Website",
         "model": FooterColumn,
+        "sortable": "order",
         "form": F.FooterColumnForm,
         "formsets": [
             {
@@ -257,6 +259,7 @@ RESOURCES = {
     "success-stories": {
         "group": "Content",
         "model": SuccessStory,
+        "sortable": "display_order",
         "form": F.SuccessStoryForm,
         "label": "Success Stories",
         "singular": "Success Story",
@@ -275,6 +278,7 @@ RESOURCES = {
     "team": {
         "group": "Content",
         "model": TeamMember,
+        "sortable": "display_order",
         "form": F.TeamMemberForm,
         "label": "Team",
         "singular": "Team Member",
@@ -311,6 +315,7 @@ RESOURCES = {
     "services": {
         "group": "Content",
         "model": Service,
+        "sortable": "display_order",
         "form": F.ServiceForm,
         "label": "Services",
         "singular": "Service",
@@ -322,6 +327,7 @@ RESOURCES = {
     "courses": {
         "group": "Content",
         "model": Course,
+        "sortable": "display_order",
         "form": F.CourseForm,
         "label": "Courses",
         "singular": "Course",
@@ -403,6 +409,16 @@ def nav_items(active=None):
                 else meta["model"].objects.count()
             )
         items.append(item)
+        if slug == "courses":  # the media library is not a model, but belongs with the content screens
+            items.append(
+                {
+                    "key": "media",
+                    "label": "Media Library",
+                    "icon": "image",
+                    "url": reverse("adminpanel_media"),
+                    "active": active == "media",
+                }
+            )
     return items
 
 
@@ -627,7 +643,13 @@ def resource_list(request, resource):
 
     paginator = Paginator(qs, 25)
     page = paginator.get_page(request.GET.get("p"))  # "page" is the Sections filter
-    rows = [{"obj": obj, "cells": [format_cell(obj, name) for name, _ in meta["list_fields"]]} for obj in page]
+    rows = [
+        {"obj": obj, "cells": [dict(format_cell(obj, name), name=name) for name, _ in meta["list_fields"]]}
+        for obj in page
+    ]
+    # Drag-and-drop ordering only on the whole, unfiltered list (otherwise the new order would be ambiguous)
+    sortable = bool(meta.get("sortable"))
+    can_sort = sortable and not q and not active_filters and not page.has_other_pages()
 
     return render(
         request,
@@ -644,8 +666,134 @@ def resource_list(request, resource):
             "filters": filters,
             "total_count": paginator.count,
             "can_add": meta.get("can_add", True),
+            "bulk_actions": bulk_actions(resource, meta),
+            "sortable": sortable,
+            "can_sort": can_sort,
         },
     )
+
+
+# ---------------------------------------------------------------------------
+# Bulk actions and drag-and-drop ordering
+# ---------------------------------------------------------------------------
+
+
+def bulk_actions(resource, meta):
+    """The actions offered for ticked rows of a list: show / hide (or read / unread for messages), and delete.
+    Pages are deleted one at a time only (their own confirm screen), because a page takes its sections with it."""
+    names = {f.name for f in meta["model"]._meta.fields}
+    actions = []
+    if resource == "messages":
+        actions += [("read", "Mark as read"), ("unread", "Mark as unread")]
+    elif "is_active" in names:
+        actions += [("show", "Show on the website"), ("hide", "Hide from the website")]
+    if resource != "pages":
+        actions.append(("delete", "Delete"))
+    return actions
+
+
+def _safe_back(request, fallback):
+    back = request.POST.get("back") or ""
+    return back if url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}) else fallback
+
+
+@staff_required
+def resource_bulk(request, resource):
+    meta = get_resource(resource)
+    back = _safe_back(request, reverse("adminpanel_list", kwargs={"resource": resource}))
+    if request.method != "POST" or meta.get("singleton"):
+        return redirect(back)
+    allowed = dict(bulk_actions(resource, meta))
+    action = request.POST.get("action", "")
+    ids = [int(i) for i in request.POST.getlist("ids") if i.isdigit()]
+    objs = list(meta["model"].objects.filter(pk__in=ids))
+    if action not in allowed or not objs:
+        messages.error(request, "Tick at least one row and choose an action.")
+        return redirect(back)
+    singular = meta["singular"].lower()
+    changed = 0
+    with transaction.atomic():
+        for obj in objs:
+            label = str(obj)
+            if action == "delete":
+                skip = meta.get("no_history") or (isinstance(obj, Page) and obj.is_draft)
+                tracker = (
+                    None
+                    if skip
+                    else versioning.Tracker(obj, f"Before deleting {singular} “{label}”"[:120], _who(request))
+                )
+                obj.delete()
+            elif action in ("read", "unread"):
+                tracker = None
+                obj.is_read = action == "read"
+                obj.save(update_fields=["is_read"])
+            else:
+                target = action == "show"
+                if obj.is_active == target:
+                    continue
+                verb = "showing" if target else "hiding"
+                tracker = (
+                    None
+                    if meta.get("no_history")
+                    else versioning.Tracker(obj, f"Before {verb} {singular} “{label}”"[:120], _who(request))
+                )
+                obj.is_active = target
+                obj.save()
+            if tracker:
+                tracker.done()
+            changed += 1
+    done = {
+        "delete": "deleted",
+        "read": "marked as read",
+        "unread": "marked as unread",
+        "show": "now shown",
+        "hide": "now hidden",
+    }
+    noun = meta["singular"].lower() if changed == 1 else meta["label"].lower()
+    messages.success(request, f"{changed} {noun} {done[action]}." if changed else "Nothing to change.")
+    return redirect(back)
+
+
+def _apply_order(model, field, ids):
+    """Number the rows 10, 20, 30… in the given order (gaps leave room for typing an order by hand)."""
+    objs = {o.pk: o for o in model.objects.filter(pk__in=ids)}
+    ordered = [objs[i] for i in ids if i in objs]
+    for n, obj in enumerate(ordered, 1):
+        setattr(obj, field, n * 10)
+    model.objects.bulk_update(ordered, [field])
+    return len(ordered)
+
+
+def _posted_ids(request):
+    return [int(i) for i in request.POST.getlist("ids") if i.isdigit()]
+
+
+@staff_required
+def resource_reorder(request, resource):
+    meta = get_resource(resource)
+    field = meta.get("sortable")
+    if request.method != "POST" or not field:
+        return JsonResponse({"ok": False}, status=400)
+    ids = _posted_ids(request)
+    if set(ids) != set(meta["model"].objects.values_list("pk", flat=True)):
+        return JsonResponse({"ok": False, "error": "The list changed. Reload the page and try again."}, status=409)
+    _apply_order(meta["model"], field, ids)
+    return JsonResponse({"ok": True})
+
+
+@staff_required
+def page_reorder_sections(request, pk):
+    page = get_object_or_404(Page, pk=pk)
+    if request.method != "POST":
+        return JsonResponse({"ok": False}, status=400)
+    ids = _posted_ids(request)
+    if set(ids) != set(page.sections.values_list("pk", flat=True)):
+        return JsonResponse({"ok": False, "error": "The sections changed. Reload the page and try again."}, status=409)
+    tracker = versioning.Tracker(page, f"Before reordering the sections of “{page.title}”"[:120], _who(request))
+    with transaction.atomic():
+        _apply_order(Section, "order", ids)
+        tracker.done()
+    return JsonResponse({"ok": True})
 
 
 def _render_form(request, resource, meta, form, formsets, obj):

@@ -1,0 +1,20 @@
+{% extends "adminpanel/base.html" %}
+
+{% block content %}
+<section class="ap-panel ap-delete-panel">
+  <h2>Delete user</h2>
+  <blockquote class="ap-quote">{{ object.get_full_name|default:object.username }} ({{ object.username }})</blockquote>
+  {% if problem %}
+  <div class="ap-flash ap-flash-error">{{ problem }}</div>
+  <div class="ap-form-actions"><a class="ap-btn" href="{% url 'adminpanel_users' %}">Back to users</a></div>
+  {% else %}
+  <p>This account will no longer be able to sign in. The changes it made stay in the version history.</p>
+  <p class="ap-help">To stop someone signing in but keep the account, edit it and untick “Can sign in” instead.</p>
+  <form method="post" class="ap-form-actions">
+    {% csrf_token %}
+    <button type="submit" class="ap-btn ap-btn-danger">Yes, delete</button>
+    <a class="ap-btn" href="{% url 'adminpanel_user_change' object.pk %}">Cancel</a>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}
