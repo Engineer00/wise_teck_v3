@@ -125,21 +125,40 @@ def _variant(src, name, width):
         return ""
 
 
+_SRCSET_CACHE = {}  # (path, mtime_ns, size) -> srcset; a changed original gets a new key
+_SRCSET_CACHE_MAX = 2000
+
+
 def srcset(url):
-    """'srcset' value for an uploaded photo: WebP copies at VARIANT_WIDTHS up to the photo's own width."""
+    """'srcset' value for an uploaded photo: WebP copies at VARIANT_WIDTHS up to the photo's own width.
+
+    The answer is remembered per original file (path + modification time + size), so a page view no
+    longer opens every photo and checks every copy on disk; replacing a photo changes the key."""
     from PIL import Image
 
     src, name = _source(url)
     if src is None:
         return ""
     try:
+        st = src.stat()
+    except OSError:
+        return ""
+    key = (str(src), st.st_mtime_ns, st.st_size)
+    if (hit := _SRCSET_CACHE.get(key)) is not None:
+        return hit
+    try:
         with Image.open(src) as im:
             own = im.width
     except Exception:
         return ""
     widths = [w for w in VARIANT_WIDTHS if w < own] + [own]
-    parts = [f"{settings.MEDIA_URL}{rel} {w}w" for w in widths if (rel := _variant(src, name, w))]
-    return ", ".join(parts)
+    rels = [(w, _variant(src, name, w)) for w in widths]
+    value = ", ".join(f"{settings.MEDIA_URL}{rel} {w}w" for w, rel in rels if rel)
+    if all(rel for _, rel in rels):  # a copy that failed is retried on the next view
+        if len(_SRCSET_CACHE) >= _SRCSET_CACHE_MAX:
+            _SRCSET_CACHE.clear()
+        _SRCSET_CACHE[key] = value
+    return value
 
 
 # ------------------------------------------------------------------------------------ recommended sizes

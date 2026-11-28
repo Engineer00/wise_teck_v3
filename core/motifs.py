@@ -8,6 +8,7 @@ stays readable. Generation is deterministic (fixed random seed) so rebuilds are 
 
 import math
 import random
+from functools import cache
 
 LAV = "#a9b3ee"  # lavender line colour
 VIO = "#7b5cf0"  # violet accent
@@ -217,7 +218,11 @@ def network():
     return _svg("0 0 480 220", "".join(p), "m-net")
 
 
+@cache
 def motif(kind):
+    """Same input, same markup (fixed seeds), so each kind is drawn once per process: the footer world map
+    alone is ~80,000 point-in-polygon tests and ran on every page view. Colour schemes are applied
+    afterwards (wt.motif -> theme.recolor_markup), so caching the default-palette markup is safe."""
     if kind == "hero":
         return globe() + dots("m-dots-hero")
     if kind == "inner-hero":  # compact inner page header: calmer, dots only

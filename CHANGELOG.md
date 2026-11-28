@@ -13,6 +13,20 @@ How to run, test and deploy the site: [README.md](README.md) and [DEPLOY.md](DEP
 | **Server folder** | `/srv/wiseteck/app` (code), `/srv/wiseteck/.env` (settings), `/srv/wiseteck/app/media` (uploads). dehleze.store lives separately in `/home/dehleze/` and is never touched |
 | **Passwords** | The server `root` and live admin passwords were changed to strong random ones on 21 Nov 2026 and shared privately. They are never written in this repository (it is public) |
 
+## 2026-11-28: faster pages (server side), nothing visible changed
+
+- Measured first: on a throttled phone profile the live home page painted after 5-9 s. Two causes: the server
+  sends CSS and JavaScript uncompressed (about 290 KB a visit; DEPLOY.md *Step 4* was never applied on the server,
+  headers still show the 30-day cache and the nginx version), and Django spent 120-300 ms building each page.
+- The footer world-map motif was recomputed on every page view (about 80,000 point-in-polygon tests).
+  `motifs.motif()` is now cached per process: the drawings use fixed seeds and colour schemes are applied
+  afterwards (`theme.recolor_markup`), so the markup is identical.
+- `images.srcset()` opened every photo and checked every WebP copy on disk on each view. The answer is now kept per
+  original file (path + modification time + size); replacing a photo changes the key, and a failed copy is retried.
+- Result: 16-57 ms per page instead of 120-300 ms (production settings). The HTML of all 15 pages, including a
+  colour-scheme preview, is byte-for-byte the same as before; no animation, style or text touched.
+- HTTP/2 was left off on purpose: on nginx 1.24 it is switched on per port, so it would also change dehleze.store.
+
 ## 2026-11-23: deployed to wiseteck.dev
 
 - The live site moved from `7b9f1ca` (22 Nov) to `af57acb`: everything listed below for 23 Nov. Backup first in
