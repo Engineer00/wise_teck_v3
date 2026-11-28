@@ -1275,13 +1275,18 @@
   .v3 .about-media::after,.v3 .hero-photo::after{border-color:var(--p-navy-700);border-left-color:transparent;border-top-color:transparent}
   .v3 .about-media .frame,.v3 .hero-photo .frame{clip-path:none;box-shadow:none;border-width:4px}
   .v3 .eorbit--in{width:calc(100% + var(--eorbit-shift))}
-  .v3 .eorbit--in .eorbit__badge{width:5.75rem;height:5.75rem;font-size:var(--fs-1_55rem)}
+  .v3 .eorbit--in .eorbit__badge{width:4.75rem;height:4.75rem;font-size:var(--fs-24)}
   .v3 .eorbit--in .eorbit__node .eorbit__t,
   .v3 .eorbit--in .eorbit__node:nth-child(2) .eorbit__t,
-  .v3 .eorbit--in .eorbit__node:nth-child(3) .eorbit__t{top:4.2rem}
-  .v3 .eorbit--in .eorbit__node:first-child .eorbit__t{top:-4.2rem}
+  .v3 .eorbit--in .eorbit__node:nth-child(3) .eorbit__t{top:3.7rem}
+  .v3 .eorbit--in .eorbit__node:first-child .eorbit__t{top:-3.7rem}
   .v3 .eorbit--in .eorbit__t{font-size:var(--fs-body);padding:var(--sp-12) var(--sp-16)}
-  .v3 .eorbit--in .eorbit__node:nth-child(2) .eorbit__t{top:-4.2rem;transform:translate(-50%,-100%)}
+  .v3 .eorbit--in .eorbit__node:nth-child(2) .eorbit__t{top:-3.7rem;transform:translate(-50%,-100%)}
+  /* the card beside the orbit: compact (smaller heading and check badge, tighter list; padding: @layer system,
+     text size: @layer type) */
+  .v3 .eco-card .badge{width:44px;height:44px;font-size:var(--fs-lead)}
+  .v3 .eco-card h3{font-size:var(--fs-h3)}
+  .v3 .eco-card .checks{gap:var(--sp-8)}
   .v3 .eorbit--in{max-width:44rem;margin:var(--eorbit-lift) 0 var(--sp-56) calc(var(--eorbit-shift) * -1)}
   .v3 .eco-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--sp-40);align-items:start;padding-top:var(--sp-80)}
   .v3 .page-hero--center .hero-body{display:block;margin:0 auto;min-height:0}
@@ -1449,6 +1454,8 @@
   body.v3 .card p,body.v3 .prog ul,body.v3 .pc p,body.v3 .step p,body.v3 .blockc p,body.v3 .checks li,body.v3 .eco-card p,
   body.v3 .wk p,body.v3 .placeholder,body.v3 .ci a,body.v3 .ci p,body.v3 main li{font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-regular)}
   body.v3 .pcard small,body.v3 .story small{font-size:var(--fs-small);line-height:var(--lh-small)}
+  /* home ecosystem card: compact text */
+  body.v3 .eco-card p,body.v3 .eco-card .checks li{font-size:var(--fs-small);line-height:var(--lh-small)}
   /* labels */
   body.v3 .fact,body.v3 .chip,body.v3 .orbit-tag__t,body.v3 .eorbit__t,body.v3 .svc,body.v3 .sk span,body.v3 .wk-feats div,
   body.v3 .crumbs,body.v3 .node,body.v3 .form label,body.v3 .more{font-size:var(--fs-label);font-weight:var(--fw-semibold);line-height:var(--lh-snug)}
@@ -1712,10 +1719,10 @@
     .v3 .page-feature,.v3 .page-feature:has(.hero__visual){margin-top:calc(var(--page-wave-drop-sm) + var(--sp-24))}
     /* orbit: compact nodes and labels */
     .v3 .eorbit--in{width:min(100% - 24px,22rem);margin:var(--sp-48) auto var(--sp-40)}
-    .v3 .eorbit--in .eorbit__badge{width:4rem;height:4rem;font-size:var(--fs-1_1rem)}
+    .v3 .eorbit--in .eorbit__badge{width:3.5rem;height:3.5rem;font-size:var(--fs-1_1rem)}
     .v3 .eorbit--in .eorbit__t{font-size:var(--fs-fine);padding:var(--sp-8) var(--sp-12);max-width:8.5rem}
-    .v3 .eorbit--in .eorbit__node .eorbit__t{top:3rem}
-    .v3 .eorbit--in .eorbit__node:first-child .eorbit__t,.v3 .eorbit--in .eorbit__node:nth-child(2) .eorbit__t{top:-3rem}
+    .v3 .eorbit--in .eorbit__node .eorbit__t{top:2.75rem}
+    .v3 .eorbit--in .eorbit__node:first-child .eorbit__t,.v3 .eorbit--in .eorbit__node:nth-child(2) .eorbit__t{top:-2.75rem}
     /* buttons: natural width, one size (the Read More size); they wrap onto a new line when they do not fit */
     .ctas,.band .acts,.v3 .band .acts,.hero .acts{grid-auto-flow:row}
     .ctas{margin-inline:auto}
@@ -1759,7 +1766,8 @@
   .pc,.ci,.placeholder{padding:var(--pad-card-sm);border-radius:var(--r-card)}
   .story{padding:var(--pad-card-sm) var(--pad-card);border-radius:var(--r-card)}
   .note{padding:var(--pad-card-sm) var(--pad-card)}
-  .panel,.eco-card,.quote-card{padding:var(--pad-panel)}
+  .panel,.quote-card{padding:var(--pad-panel)}
+  .eco-card{padding:var(--pad-card)}   /* home ecosystem card: compact (32 desktop, 24 phone) */
   .glass,.blockc{border-radius:var(--r-card)}
   .blockc .bd{padding:var(--pad-card-sm)}
   .prog .bd{padding:0 var(--pad-card-sm) var(--pad-card-sm)}

@@ -13,6 +13,13 @@ How to run, test and deploy the site: [README.md](README.md) and [DEPLOY.md](DEP
 | **Server folder** | `/srv/wiseteck/app` (code), `/srv/wiseteck/.env` (settings), `/srv/wiseteck/app/media` (uploads). dehleze.store lives separately in `/home/dehleze/` and is never touched |
 | **Passwords** | The server `root` and live admin passwords were changed to strong random ones on 21 Nov 2026 and shared privately. They are never written in this repository (it is public) |
 
+## 2026-11-29: home ecosystem: smaller icons and card
+
+- The three program icons around the logo: 92 → 76px on desktop, 64 → 56px on phones (labels moved in to keep the
+  same gap). The card beside it: padding `--pad-card` instead of `--pad-panel` (32 / 24px), heading 22 → 20px,
+  check badge 52 → 44px, text and list 16 → 15px with tighter lines: 546 → 478px tall on desktop, 676 → 584px on
+  phones. Each rule sits in the cascade layer that owns it (padding: system, text size: type).
+
 ## 2026-11-29: content entry checklist, item by item
 
 - Ran the owner's *Content Entry Checklist* over every main page, blog post and success story: data from the
