@@ -1724,6 +1724,7 @@ class Command(BaseCommand):
                 short_description=quote_,
                 display_order=n,
                 is_featured=True,
+                is_active=False,  # a quote only: hidden until its full story is written (content checklist)
             )
             self.set_photo(st, "image", "image_url", src)
             st.save()

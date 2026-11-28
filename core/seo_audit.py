@@ -4,16 +4,19 @@ The admin dashboard shows the score and every problem with a link to the field t
 checked exactly as the site prints them (core/seo.py), so what passes here is what Google sees.
 """
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass
 
 from django.urls import reverse
+from django.utils.html import strip_tags
 
 from .models import BlogPost, Page, SiteSettings, SuccessStory
 from .seo import TITLE_MAX, _title, detail_title
 
 TITLE = (30, TITLE_MAX)  # characters Google shows in results
 DESCRIPTION = (70, 160)  # Google shows up to ~160; shorter than ~70 wastes the space
+FULL_TEXT_WORDS = 60  # a story or post with less than this is just its card text, not a page worth opening
 
 
 @dataclass
@@ -94,6 +97,21 @@ def audit():
             else:
                 r.check(False, "error", f"{name} has no short description (it is the search-result text).", url)
             r.check(bool(obj.img), "warn", f"{name} has no photo (sharing previews fall back to the logo).", url)
+            # the rest of the owner's content checklist (title, address, short text and photo are checked above)
+            r.check(bool(obj.category.strip()), "warn", f"{name} has no category.", url)
+            if isinstance(obj, BlogPost):
+                r.check(bool(obj.author.strip()), "warn", f"{name} has no author.", url)
+                r.check(obj.published_at is not None, "warn", f"{name} has no published date.", url)
+                words = len(strip_tags(obj.content or "").split())
+                r.check(words >= FULL_TEXT_WORDS, "warn", f"{name}: the full content is only {words} words.", url)
+            else:
+                words = len((obj.description or "").split())
+                r.check(
+                    words >= FULL_TEXT_WORDS,
+                    "warn",
+                    f"{name} has no full description (only {words} words), so its page shows just the quote.",
+                    url,
+                )
 
     for seen, what in ((seen_titles, "title"), (seen_descriptions, "description")):
         for owners in seen.values():
@@ -101,6 +119,25 @@ def audit():
                 r.check(False, "error", f"{name} has the same {what} as {owners[0][0]}; each page needs its own.", url)
 
     settings_url = reverse("adminpanel_list", args=["site-settings"])
+    for field, label in (("phone", "phone number"), ("email", "email address"), ("address", "address")):
+        r.check(
+            bool(getattr(site, field).strip()),
+            "error",
+            f"Site Settings: no {label}, so the top bar, footer and contact page show none.",
+            settings_url,
+        )
+    r.check(
+        not site.email or bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[A-Za-z]{2,}", site.email.strip())),
+        "error",
+        f"Site Settings: the email address “{site.email}” does not look valid.",
+        settings_url,
+    )
+    r.check(
+        not site.phone or len(re.sub(r"\D", "", site.phone)) >= 7,
+        "error",
+        f"Site Settings: the phone number “{site.phone}” does not look valid.",
+        settings_url,
+    )
     r.check(
         bool(site.site_url.strip()),
         "warn",

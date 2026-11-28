@@ -13,6 +13,19 @@ How to run, test and deploy the site: [README.md](README.md) and [DEPLOY.md](DEP
 | **Server folder** | `/srv/wiseteck/app` (code), `/srv/wiseteck/.env` (settings), `/srv/wiseteck/app/media` (uploads). dehleze.store lives separately in `/home/dehleze/` and is never touched |
 | **Passwords** | The server `root` and live admin passwords were changed to strong random ones on 21 Nov 2026 and shared privately. They are never written in this repository (it is public) |
 
+## 2026-11-29: content entry checklist, item by item
+
+- Ran the owner's *Content Entry Checklist* over every main page, blog post and success story: data from the
+  database, the rest in a real browser at 390 and 1440px (one H1 and no skipped heading levels, every photo loaded,
+  every button and internal link opened, anchors present, phone / email links well formed, no sideways scrolling,
+  printed title and description equal to the admin's).
+- Result: all 14 pages and both blog posts pass every item; the four real stories pass every item. Aima Asif and
+  Noshaba had only a one-line quote (no full description): hidden with the owner's approval by migration `0021`
+  (only while still as seeded) and in the seed; switch them back on in the admin once their story is written.
+- The dashboard's health check now enforces the checklist from here on: blog author, category, published date and
+  full content (60+ words); story category and full description; Site Settings phone, email and address present and
+  well formed. 97 checks (was 82). New test.
+
 ## 2026-11-29: admin panel: users, media library, drag-and-drop order, bulk actions
 
 - **Users** (`/admin/users/`, Admins only): add, edit, block and delete panel accounts with two roles, Editor

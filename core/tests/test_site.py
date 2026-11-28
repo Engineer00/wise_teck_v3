@@ -72,7 +72,7 @@ class EditingTest(SeededTestCase):
 
     def test_publishing_a_story_adds_a_slide(self):
         live = SuccessStory.objects.filter(is_active=True).count()
-        self.assertEqual(live, 6)  # two seeded quotes + the four real stories from the original site
+        self.assertEqual(live, 4)  # the four real stories; the two quote-only stories are hidden (content checklist)
         self.assertEqual(Client().get("/").content.count(b'class="st-slide"'), live)
         story = SuccessStory.objects.exclude(description="").first()
         story.is_active = False

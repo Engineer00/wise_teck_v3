@@ -63,6 +63,25 @@ class SeoHealthTests(SeededTestCase):
         self.assertTrue(any("same title" in t for t in texts))
         self.assertTrue(any("no description of its own" in t for t in texts))
 
+    def test_content_checklist_items_are_checked(self):
+        """The owner's content checklist: blog author / category / date / full content, story category / full
+        description, and the site's contact details."""
+        from core.models import BlogPost, SuccessStory
+
+        BlogPost.objects.filter(pk=BlogPost.objects.first().pk).update(author="", category="", content="Too short.")
+        SuccessStory.objects.filter(pk=SuccessStory.objects.filter(is_active=True).first().pk).update(description="")
+        SiteSettings.objects.filter(pk=1).update(phone="", email="not-an-email")
+        texts = [i.text for i in seo_audit.audit().issues]
+        for expected in (
+            "has no author",
+            "has no category",
+            "full content is only 2 words",
+            "has no full description",
+            "no phone number",
+            "does not look valid",
+        ):
+            self.assertTrue(any(expected in t for t in texts), expected)
+
     def test_brand_is_left_off_titles_that_would_be_too_long(self):
         site = SiteSettings.load()
         self.assertTrue(detail_title(site, "Short title").endswith(f"| {site.seo_name}"))
