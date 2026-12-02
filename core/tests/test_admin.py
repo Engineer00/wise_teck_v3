@@ -3,12 +3,12 @@
 from datetime import timedelta
 from io import StringIO
 
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import Client
 from django.utils import timezone
 
 from core import versioning
-from core.models import BlogPost, FooterColumn, Page, Revision, Section, SiteSettings
+from core.models import BlogPost, ContactMessage, FooterColumn, Page, Revision, Section, SiteSettings
 
 from .base import SeededTestCase, section_post
 
@@ -184,3 +184,85 @@ class DraftsTest(SeededTestCase):
         self.assertEqual(Client().get(post.get_absolute_url()).status_code, 404)
         BlogPost.objects.filter(pk=post.pk).update(publish_at=timezone.now() - timedelta(minutes=1))
         self.assertContains(Client().get("/blog/"), post.title)
+
+
+class DemoViewerTest(SeededTestCase):
+    """The read-only demo account for prospective clients: sees every screen, saves nothing, never sees messages."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        call_command("create_demo_user", password="Demo-viewer-2026!", stdout=StringIO())
+        ContactMessage.objects.create(name="Private Visitor", email="private@example.com", message="Call me")
+
+    def setUp(self):
+        self.d = Client()
+        r = self.d.post("/admin/login/", {"username": "demo", "password": "Demo-viewer-2026!"})
+        self.assertEqual(r.status_code, 302)
+
+    def test_every_screen_opens_except_messages(self):
+        for res in [
+            "pages",
+            "sections",
+            "menu",
+            "programs",
+            "footer",
+            "redirects",
+            "success-stories",
+            "team",
+            "blogs",
+            "services",
+            "courses",
+        ]:
+            with self.subTest(resource=res):
+                self.assertEqual(self.d.get(f"/admin/{res}/").status_code, 200)
+        page = Page.objects.get(slug="about")
+        self.assertEqual(self.d.get(f"/admin/pages/{page.pk}/change/").status_code, 200)
+        self.assertEqual(self.d.get(f"/admin/site-settings/{SiteSettings.load().pk}/change/").status_code, 200)
+        self.assertEqual(self.d.get(f"/preview/page/{page.pk}/").status_code, 200)
+        dashboard = self.d.get("/admin/")
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertNotContains(dashboard, "Private Visitor")
+        self.assertNotContains(dashboard, "/admin/messages/")
+        msg = ContactMessage.objects.get(name="Private Visitor")
+        self.assertEqual(self.d.get("/admin/messages/").status_code, 404)
+        self.assertEqual(self.d.get(f"/admin/messages/{msg.pk}/change/").status_code, 404)
+
+    def test_nothing_is_saved(self):
+        s = Section.objects.get(page__slug="home", layout="home_hero")
+        r = self.d.post(f"/admin/sections/{s.pk}/change/", section_post(s, title="Changed By Demo"))
+        self.assertEqual(r.status_code, 302)
+        s.refresh_from_db()
+        self.assertNotEqual(s.title, "Changed By Demo")
+        self.assertContains(self.d.get(r["Location"]), "nothing you change is saved")
+
+        post = BlogPost.objects.first()
+        self.d.post(f"/admin/blogs/{post.pk}/delete/")
+        self.assertTrue(BlogPost.objects.filter(pk=post.pk).exists())
+
+        count = Page.objects.count()
+        self.d.post("/admin/pages/add/", {"title": "Demo Page", "slug": "demo-page", "is_active": "on"})
+        self.assertEqual(Page.objects.count(), count)
+
+        about = Page.objects.get(slug="about")
+        self.d.post(f"/admin/pages/{about.pk}/create-draft/")
+        self.assertFalse(Page.objects.drafts().exists())
+
+        msg = ContactMessage.objects.get(name="Private Visitor")
+        self.d.post(f"/admin/messages/{msg.pk}/toggle-read/")
+        msg.refresh_from_db()
+        self.assertFalse(msg.is_read)
+
+        site = SiteSettings.load()
+        self.d.post(f"/admin/site-settings/{site.pk}/change/", {"site_name": "Hacked"})
+        self.assertNotEqual(SiteSettings.load().site_name, "Hacked")
+
+    def test_demo_cannot_take_over_a_real_admin(self):
+        with self.assertRaises(CommandError):
+            call_command("create_demo_user", username="tester", password="Another-pass-2026!", stdout=StringIO())
+
+    def test_real_admin_still_saves(self):
+        s = Section.objects.get(page__slug="home", layout="home_hero")
+        self.admin_client().post(f"/admin/sections/{s.pk}/change/", section_post(s, title="Admin Still Saves"))
+        s.refresh_from_db()
+        self.assertEqual(s.title, "Admin Still Saves")

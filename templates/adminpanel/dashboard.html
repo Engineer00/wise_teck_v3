@@ -134,9 +134,11 @@
   <section class="ap-panel">
     <div class="ap-panel-head">
       <h2>Recent messages</h2>
-      <a href="{% url 'adminpanel_list' 'messages' %}" class="ap-link">View all</a>
+      {% if not demo %}<a href="{% url 'adminpanel_list' 'messages' %}" class="ap-link">View all</a>{% endif %}
     </div>
-    {% if recent_contacts %}
+    {% if demo %}
+    <p class="ap-empty">Contact-form messages are private, so the demo account does not show them.</p>
+    {% elif recent_contacts %}
     <ul class="ap-feed">
       {% for c in recent_contacts %}
       <li>
