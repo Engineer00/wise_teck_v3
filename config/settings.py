@@ -13,6 +13,7 @@ systemd unit or a .env file loaded by it):
 
 import os
 from pathlib import Path
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 from django.utils.csp import CSP
 
@@ -85,6 +86,20 @@ if os.environ.get("POSTGRES_DB"):
             "PORT": os.environ.get("POSTGRES_PORT", "5432"),
             "CONN_MAX_AGE": 60,
             "CONN_HEALTH_CHECKS": True,
+        }
+    }
+elif os.environ.get("DATABASE_URL"):  # the Vercel demo copy: Neon gives one postgres:// address (see VERCEL.md)
+    _db = urlsplit(os.environ["DATABASE_URL"])
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _db.path.lstrip("/"),
+            "USER": unquote(_db.username or ""),
+            "PASSWORD": unquote(_db.password or ""),
+            "HOST": _db.hostname or "",
+            "PORT": str(_db.port or 5432),
+            "OPTIONS": {"sslmode": dict(parse_qsl(_db.query)).get("sslmode", "require")},
+            "CONN_MAX_AGE": 0,  # serverless: no connection outlives a request
         }
     }
 else:
