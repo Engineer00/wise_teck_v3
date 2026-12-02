@@ -10,3 +10,5 @@ staticfiles
 public
 .claude
 CLAUDE.local.md
+# lint settings only: Vercel must install from requirements.txt
+pyproject.toml
