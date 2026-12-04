@@ -20,7 +20,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
-from .. import lighthouse, seo_audit, stats, throttle, versioning
+from .. import lighthouse, seo_audit, stats, throttle, trial, versioning
 from ..layouts import ALWAYS, GUIDE
 from ..models import (
     BlogPost,
@@ -472,7 +472,7 @@ class AdminLoginView(View):
         if user is not None and user.is_staff:
             throttle.clear("login", request)
             login(request, user)
-            if is_demo(user):
+            if is_demo(user) and not trial.enabled():  # with private trials, core/trial.py says what applies
                 messages.info(request, DEMO_NOTICE)
             return redirect(next_url or reverse("adminpanel_dashboard"))
         throttle.hit("login", request)
@@ -855,6 +855,8 @@ def revision_to_draft(request, pk):
 
 @staff_required
 def contact_mark_read(request, pk):
+    if is_demo(request.user):  # messages are private and shared, even with a private trial copy
+        raise Http404("Unknown resource")
     contact = get_object_or_404(ContactMessage, pk=pk)
     if request.method == "POST":
         contact.is_read = not contact.is_read

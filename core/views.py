@@ -1,5 +1,6 @@
 import json
 import logging
+from functools import wraps
 
 from django.conf import settings
 from django.contrib import messages
@@ -14,11 +15,28 @@ from django.views.decorators.cache import cache_page
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from . import lighthouse, throttle, versioning
+from . import lighthouse, throttle, trial, versioning
 from . import seo as seo_data
 from .forms import ContactForm
 from .models import BlogPost, Detail, Item, Page, Revision, Section, SiteSettings, SuccessStory
 from .permissions import staff_required
+
+
+def shared_cache(seconds):
+    """cache_page for everyone, except a demo visitor working in a private trial copy (core/trial.py): their
+    private pages must never land in the copy that other visitors get."""
+
+    def decorate(view):
+        cached = cache_page(seconds)(view)
+
+        @wraps(view)
+        def choose(request, *args, **kwargs):
+            return (view if trial.active(request) else cached)(request, *args, **kwargs)
+
+        return choose
+
+    return decorate
+
 
 log = logging.getLogger(__name__)
 
@@ -274,7 +292,7 @@ def robots_txt(request):
     return HttpResponse("\n".join(lines) + "\n", content_type="text/plain; charset=utf-8")
 
 
-@cache_page(60 * 15)
+@shared_cache(60 * 15)
 def sitemap_xml(request):
     """Every published, indexable page, blog post and full success story, with its last change date."""
     from django.contrib.contenttypes.models import ContentType
@@ -309,7 +327,7 @@ def sitemap_xml(request):
     return HttpResponse("\n".join(body) + "\n", content_type="application/xml; charset=utf-8")
 
 
-@cache_page(60 * 15)
+@shared_cache(60 * 15)
 def llms_txt(request):
     """/llms.txt: a plain-text guide to the site for AI assistants and AI search (llmstxt.org), built from the same
     pages as the sitemap, so it is always up to date."""
