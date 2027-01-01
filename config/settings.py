@@ -13,6 +13,7 @@ systemd unit or a .env file loaded by it):
 
 import os
 from pathlib import Path
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 from django.utils.csp import CSP
 
@@ -47,6 +48,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "core.trial.DemoTrialMiddleware",  # Vercel demo only: each demo sign-in works in a private copy (off by default)
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "core.middleware.AnalyticsCSPMiddleware",
@@ -88,6 +90,24 @@ if os.environ.get("POSTGRES_DB"):
             "CONN_HEALTH_CHECKS": True,
         }
     }
+elif os.environ.get("DATABASE_URL"):  # the Vercel demo copy: Neon gives one postgres:// address (see VERCEL.md)
+    # Private trials switch the connection's search_path, which a pooled (PgBouncer) address does not keep
+    _url = os.environ["DATABASE_URL"]
+    if os.environ.get("DEMO_PRIVATE_TRIALS") == "1" and os.environ.get("DATABASE_URL_UNPOOLED"):
+        _url = os.environ["DATABASE_URL_UNPOOLED"]
+    _db = urlsplit(_url)
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _db.path.lstrip("/"),
+            "USER": unquote(_db.username or ""),
+            "PASSWORD": unquote(_db.password or ""),
+            "HOST": _db.hostname or "",
+            "PORT": str(_db.port or 5432),
+            "OPTIONS": {"sslmode": dict(parse_qsl(_db.query)).get("sslmode", "require")},
+            "CONN_MAX_AGE": 0,  # serverless: no connection outlives a request
+        }
+    }
 else:
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
 
@@ -111,6 +131,11 @@ DATA_UPLOAD_MAX_NUMBER_FIELDS = 5000  # long section forms with many cards
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Vercel demo copy only (VERCEL.md): every demo sign-in gets a private copy of the content (core/trial.py).
+# Needs PostgreSQL; never set it on the live server.
+DEMO_PRIVATE_TRIALS = os.environ.get("DEMO_PRIVATE_TRIALS") == "1"
+DEMO_TRIAL_HOURS = int(os.environ.get("DEMO_TRIAL_HOURS", "6"))
 LOGIN_URL = "adminpanel_login"
 
 # Security headers (every response). The CSP lists the only places the site loads things from: itself

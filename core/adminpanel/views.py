@@ -21,7 +21,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
-from .. import lighthouse, seo_audit, stats, throttle, versioning
+from .. import lighthouse, seo_audit, stats, throttle, trial, versioning
 from ..layouts import ALWAYS, GUIDE
 from ..models import (
     BlogPost,
@@ -39,7 +39,7 @@ from ..models import (
     SuccessStory,
     TeamMember,
 )
-from ..permissions import staff_required
+from ..permissions import DEMO_NOTICE, is_demo, staff_required
 from ..seo import base_url
 from . import forms as F
 
@@ -367,9 +367,13 @@ RESOURCES = {
 }
 
 
-def get_resource(slug):
+# Hidden from demo accounts: contact-form messages hold real visitors' names, emails and phone numbers.
+PRIVATE_RESOURCES = {"messages"}
+
+
+def get_resource(slug, user=None):
     resource = RESOURCES.get(slug)
-    if not resource:
+    if not resource or (slug in PRIVATE_RESOURCES and user is not None and is_demo(user)):
         raise Http404("Unknown resource")
     return resource
 
@@ -381,7 +385,8 @@ def resource_url(slug):
     return reverse("adminpanel_list", kwargs={"resource": slug})
 
 
-def nav_items(active=None):
+def nav_items(active=None, user=None):
+    demo = user is not None and is_demo(user)
     items = [
         {
             "key": "dashboard",
@@ -393,6 +398,8 @@ def nav_items(active=None):
     ]
     group = None
     for slug, meta in RESOURCES.items():
+        if demo and slug in PRIVATE_RESOURCES:
+            continue
         if meta["group"] != group:
             group = meta["group"]
             items.append({"heading": group})
@@ -483,6 +490,8 @@ class AdminLoginView(View):
         if user is not None and user.is_staff:
             throttle.clear("login", request)
             login(request, user)
+            if is_demo(user) and not trial.enabled():  # with private trials, core/trial.py says what applies
+                messages.info(request, DEMO_NOTICE)
             return redirect(next_url or reverse("adminpanel_dashboard"))
         throttle.hit("login", request)
         context["error"] = "Invalid credentials or insufficient permissions."
@@ -556,8 +565,11 @@ def _google_tools(site, base):
 @staff_required
 def dashboard(request):
     site = SiteSettings.load()
+    demo = is_demo(request.user)
     cards = []
     for slug in DASHBOARD_CARDS:
+        if demo and slug in PRIVATE_RESOURCES:
+            continue
         meta = RESOURCES[slug]
         model = meta["model"]
         extra = {}
@@ -580,7 +592,7 @@ def dashboard(request):
         request,
         "adminpanel/dashboard.html",
         {
-            "nav_items": nav_items("dashboard"),
+            "nav_items": nav_items("dashboard", request.user),
             "page_title": "Dashboard",
             "stats": cards,
             "visitors": stats.summary(),
@@ -588,7 +600,8 @@ def dashboard(request):
             "lighthouse": lighthouse.summary(),
             "google": _google_tools(site, base_url(request, site)),
             "ga_id": site.ga_id,
-            "recent_contacts": ContactMessage.objects.all()[:6],
+            "demo": demo,
+            "recent_contacts": [] if demo else ContactMessage.objects.all()[:6],
             "recent_blogs": BlogPost.objects.all()[:5],
             "settings_url": resource_url("site-settings"),
             "drafts": Page.objects.drafts().select_related("draft_of").order_by("publish_at", "-updated_at")[:8],
@@ -608,7 +621,7 @@ def dashboard(request):
 
 @staff_required
 def resource_list(request, resource):
-    meta = get_resource(resource)
+    meta = get_resource(resource, request.user)
     if meta.get("singleton"):
         return redirect(resource_url(resource))
     qs = meta["model"].objects.all()
@@ -657,7 +670,7 @@ def resource_list(request, resource):
         request,
         "adminpanel/list.html",
         {
-            "nav_items": nav_items(resource),
+            "nav_items": nav_items(resource, request.user),
             "page_title": meta["label"],
             "resource": resource,
             "meta": meta,
@@ -809,7 +822,7 @@ def _render_form(request, resource, meta, form, formsets, obj):
         request,
         "adminpanel/form.html",
         {
-            "nav_items": nav_items(resource),
+            "nav_items": nav_items(resource, request.user),
             "page_title": (
                 f"Add {meta['singular']}"
                 if is_create
@@ -885,7 +898,7 @@ def _save(request, resource, meta, obj=None):
 
 @staff_required
 def resource_create(request, resource):
-    meta = get_resource(resource)
+    meta = get_resource(resource, request.user)
     if meta.get("singleton") or not meta.get("can_add", True):
         return redirect(resource_url(resource))
     return _save(request, resource, meta)
@@ -893,14 +906,14 @@ def resource_create(request, resource):
 
 @staff_required
 def resource_change(request, resource, pk):
-    meta = get_resource(resource)
+    meta = get_resource(resource, request.user)
     obj = get_object_or_404(meta["model"], pk=pk)
     return _save(request, resource, meta, obj)
 
 
 @staff_required
 def resource_delete(request, resource, pk):
-    meta = get_resource(resource)
+    meta = get_resource(resource, request.user)
     if meta.get("singleton"):
         return redirect(resource_url(resource))
     obj = get_object_or_404(meta["model"], pk=pk)
@@ -930,7 +943,7 @@ def resource_delete(request, resource, pk):
         request,
         "adminpanel/delete.html",
         {
-            "nav_items": nav_items(resource),
+            "nav_items": nav_items(resource, request.user),
             "page_title": f"Delete {meta['singular']}",
             "resource": resource,
             "meta": meta,
@@ -1012,6 +1025,8 @@ def revision_to_draft(request, pk):
 
 @staff_required
 def contact_mark_read(request, pk):
+    if is_demo(request.user):  # messages are private and shared, even with a private trial copy
+        raise Http404("Unknown resource")
     contact = get_object_or_404(ContactMessage, pk=pk)
     if request.method == "POST":
         contact.is_read = not contact.is_read

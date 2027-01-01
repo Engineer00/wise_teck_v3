@@ -1,0 +1,14 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+db.sqlite3
+db.sqlite3-journal
+.env
+staticfiles
+public
+.claude
+CLAUDE.local.md
+# lint settings only: Vercel must install from requirements.txt
+pyproject.toml

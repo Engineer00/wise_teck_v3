@@ -5,4 +5,4 @@ sqlparse==0.6.1
 pillow==13.0.0
 psycopg[binary]==3.3.9
 gunicorn==27.0.1; sys_platform != "win32"
-tzdata==2026.6; sys_platform == "win32"
+tzdata==2026.6

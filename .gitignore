@@ -17,3 +17,10 @@ db.sqlite3-journal
 # personal Claude Code files
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Vercel demo copy (build output and local link)
+/public/
+.vercel
+
+.vercel
+.env*
