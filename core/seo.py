@@ -5,11 +5,12 @@ Views build a `seo` dict with these helpers; templates/partials/seo.html prints 
 """
 
 import json
+import re
 
 from django.templatetags.static import static
 from django.utils.safestring import mark_safe
 
-from .models import SiteSettings
+from .models import Service, SiteSettings
 
 
 def base_url(request, site=None):
@@ -66,7 +67,7 @@ def _default_image(site):
 def organization(site, base):
     logo = absolute(base, site.logo.url if site.logo else static("img/wise-teck-logo-512.png"))
     org = {
-        "@type": "EducationalOrganization",
+        "@type": site.org_type,
         "@id": base + "/#organization",
         "name": site.seo_name or site.site_name,
         "url": base + "/",
@@ -120,7 +121,7 @@ def breadcrumbs(base, crumbs, canonical):
 def course_list(site, base, url, courses):
     """The courses on a page as a schema.org list of Course (each points to its card). Google requires a
     description, so only courses that have one are listed."""
-    provider = {"@type": "EducationalOrganization", "name": site.seo_name or site.site_name, "url": base + "/"}
+    provider = {"@type": site.org_type, "name": site.seo_name or site.site_name, "url": base + "/"}
     return {
         "@type": "ItemList",
         "itemListElement": [
@@ -138,6 +139,40 @@ def course_list(site, base, url, courses):
             for n, c in enumerate(courses, 1)
         ],
     }
+
+
+def service(site, base, offer, canonical):
+    """A service page's offer, tied to the organisation (also what AI search reads to answer "who does X")."""
+    data = {
+        "@type": "Service",
+        "@id": canonical + "#service",
+        "name": offer.name,
+        "serviceType": offer.name,
+        "url": canonical,
+        "provider": {"@type": site.org_type, "@id": base + "/#organization", "name": site.seo_name, "url": base + "/"},
+    }
+    if offer.short_description:
+        data["description"] = offer.short_description
+    return data
+
+
+def faq(sections):
+    """The questions and answers visible on the page (None when it has none)."""
+    rows = [i for s in sections if s.layout == "faq" for i in s.main_items if i.title and i.text]
+    if not rows:
+        return None
+    return {
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": i.title, "acceptedAnswer": {"@type": "Answer", "text": plain(i.text)}}
+            for i in rows
+        ],
+    }
+
+
+def plain(text):
+    """Editor text without its **bold** and [link](/address/) marks."""
+    return re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text).replace("**", "")
 
 
 def _pack(seo, graph):
@@ -192,6 +227,12 @@ def page_seo(request, page, sections, preview=False, paged=None):
     courses = [c for s in sections if s.layout == "courses" for c, _ in s.course_cards if c.short_description]
     if courses:
         graph.append(course_list(site, base, canonical.split("?")[0], courses))
+    offer = Service.objects.filter(is_active=True, link_url=live.get_absolute_url()).exclude(code="").first()
+    if offer:
+        graph.append(service(site, base, offer, canonical))
+    questions = faq(sections)
+    if questions:
+        graph.append(questions)
     graph.append(
         {
             "@type": "WebPage",

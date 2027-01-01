@@ -8,7 +8,7 @@ source of truth; keep this in step when a template changes (test_details_box_mat
 
 from .images import size_hint
 
-ALWAYS = ["page", "order", "layout", "is_active", "anchor", "spacing", "divider_after", "motif"]
+ALWAYS = ["page", "order", "layout", "is_active", "show_when", "anchor", "spacing", "divider_after", "motif"]
 
 HEAD = {
     "eyebrow": "Small label above the title",
@@ -51,7 +51,7 @@ GUIDE = {
     "home_hero": _(
         "Top of the home page: heading, two buttons and the 3D coin with up to four tags (six = hexagon).",
         {**HEAD, "subtitle": "Intro text", **BTN1, **BTN2},
-        {"group": "List", "icon": "Icon", "title": "Tag text"},
+        {"group": "List", "icon": "Icon", "title": "Tag text", "link_url": "Link"},
         "Cards with List = “3D coin tags”: one per tag around the coin.",
     ),
     "page_hero": _(
@@ -248,7 +248,12 @@ GUIDE = {
     ),
     "blog_list": _(
         "Heading and blog post cards (from Content → Blogs).",
-        {**HEAD, "feed_limit": "Posts per page (0 = 9)", "item_label": "Link text"},
+        {
+            **HEAD,
+            "sub_title": "Heading above other posts, on a post's page",
+            "feed_limit": "Posts per page (0 = 9)",
+            "item_label": "Link text",
+        },
     ),
     "team": _(
         "Heading and team member cards (from Content → Team).",
@@ -275,5 +280,70 @@ GUIDE = {
         },
         details="Shown as a small table under the course cards, for details that apply to every course "
         "(e.g. Certificate | Included).",
+    ),
+    "offers": _(
+        "Cards for the services and engagement options that are switched on (from Content → Services).",
+        {
+            **HEAD,
+            "item_group": "Which offers",
+            "columns": "Cards per row",
+            "item_label": "Link text on each card",
+            "note": "Note box under the cards",
+        },
+        details=UNDER_CARDS,
+    ),
+    "faq": _(
+        "Questions and answers. Search engines and AI assistants also receive them as structured data, so keep each "
+        "answer short, direct and true.",
+        {**HEAD, "note": "Note box under the questions"},
+        {"title": "Question", "text": "Answer"},
+        "One card per question. In answers, [text](/page/) makes a link and **double stars** make bold.",
+        details="Shown as a small table under the questions.",
+    ),
+    "table": _(
+        "Comparison table. On phones each row becomes a card with the column names beside the values.",
+        {
+            **HEAD,
+            "list_items": "Column names (one per line, the first is the row name)",
+            "note": "Note box under the table",
+        },
+        {
+            "title": "Row name",
+            "bullets": "Cells (one per line, in column order)",
+            "link_url": "Belongs to (optional page address: the row hides when that page is hidden)",
+        },
+        "One card per row.",
+        details="Shown as a small table under the comparison table.",
+    ),
+    "projects": _(
+        "Portfolio cards (from Content → Portfolio) with a service filter. Hidden until a project is published.",
+        {
+            **HEAD,
+            "feed_limit": "Projects per page (0 = 9)",
+            "item_label": "Link text on each card",
+            "list_title": "Filter text for all services",
+            "list_items": "Headings on a project's page (8 lines: problem, scope, approach, tools, "
+            "contribution, output, "
+            "results, limitations)",
+            "note": "Note box under the cards",
+        },
+        details=UNDER_CARDS,
+    ),
+    "quote_form": _(
+        "Contact details and the request-a-quote form (enquiries arrive in Inbox → Enquiries). The services and "
+        "engagement options come from Content → Services.",
+        {
+            "form_title": "Form title",
+            "form_fields": "Form labels: ten lines, Label | hint (name, organisation, email, phone, "
+            "reply by, services, "
+            "engagement, brief, timing, budget)",
+            "list_items": "Extra engagement options (one per line)",
+            "body": "Privacy acknowledgement next to the tick box",
+            "button_label": "Send button text",
+            "button_icon": "Send button icon",
+        },
+        {"icon": "Icon", "title": "Label", "text": "Value", "link_url": "Link (optional)"},
+        "One card per contact detail. {phone}, {email} and {address} take the value from Site Settings; a card whose "
+        "value is empty there is hidden.",
     ),
 }

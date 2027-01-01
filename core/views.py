@@ -1,5 +1,6 @@
 import json
 import logging
+from datetime import timedelta
 from functools import wraps
 
 from django.conf import settings
@@ -17,8 +18,21 @@ from django.views.decorators.http import require_POST
 
 from . import lighthouse, throttle, trial, versioning
 from . import seo as seo_data
-from .forms import ContactForm
-from .models import BlogPost, Detail, Item, Page, Revision, Section, SiteSettings, SuccessStory
+from .forms import ContactForm, QuoteForm
+from .models import (
+    BlogPost,
+    ContactMessage,
+    Detail,
+    Item,
+    Page,
+    Project,
+    Revision,
+    Section,
+    Service,
+    SiteSettings,
+    SuccessStory,
+)
+from .offers import Hidden
 from .permissions import staff_required
 
 
@@ -45,19 +59,71 @@ def notify_new_message(msg):
     """Email the addresses in Site settings → 'Send contact form alerts to'."""
     to = [a.strip() for a in SiteSettings.load().notify_email.split(",") if a.strip()]
     if not to:
-        return
-    body = (
-        f"Name: {msg.name}\nEmail: {msg.email}\nPhone: {msg.phone}\n"
-        f"Interested in: {msg.interest}\nSent from: {msg.page}\n\nMessage:\n{msg.message}\n"
-    )
+        return True
+    rows = [
+        ("Reference", msg.reference),
+        ("Name", msg.name),
+        ("Organisation", msg.organisation),
+        ("Email", msg.email),
+        ("Phone", msg.phone),
+        ("Best way to reply", msg.reply_by),
+        ("Interested in", msg.interest),
+        ("Services", msg.services),
+        ("Engagement", msg.engagement),
+        ("Timing", msg.timing),
+        ("Budget", msg.budget),
+        ("Sent from", msg.page),
+    ]
+    body = "\n".join(f"{label}: {value}" for label, value in rows if value) + f"\n\nMessage:\n{msg.message}\n"
     try:
         send_mail(f"New contact message: {msg.name}", body, settings.DEFAULT_FROM_EMAIL, to)
     except Exception:  # the message is saved either way; never show a mail error to the visitor
         log.exception("Could not send the contact form alert")
+        ContactMessage.objects.filter(pk=msg.pk).update(alert_pending=True)  # manage.py retry_alerts sends it later
+        return False
+    ContactMessage.objects.filter(pk=msg.pk, alert_pending=True).update(alert_pending=False)
+    return True
 
 
-def _sections(page):
-    return list(page.sections.all())
+def _fill(text, msg):
+    return text.replace("{ref}", msg.reference).replace("{name}", msg.name)
+
+
+def acknowledge(msg):
+    """Confirmation email to the sender (Site Settings → Confirmation email text; empty = off)."""
+    site = SiteSettings.load()
+    if not (msg.email and site.ack_body.strip()):
+        return
+    subject = _fill(site.ack_subject or site.seo_name, msg).replace("\n", " ").replace("\r", " ")
+    try:
+        send_mail(subject, _fill(site.ack_body, msg), settings.DEFAULT_FROM_EMAIL, [msg.email])
+    except Exception:
+        log.exception("Could not send the confirmation email")
+
+
+def _same_enquiry(msg):
+    """The same person sending the same text again within a day (double click, page reload): the first record."""
+    since = timezone.now() - timedelta(days=1)
+    return ContactMessage.objects.filter(
+        created_at__gte=since, email=msg.email, phone=msg.phone, message=msg.message
+    ).first()
+
+
+def _quote_initial(request):
+    """Links can pre-select options: /contact/?service=ai-automation&engagement=project#quote"""
+    source = " / ".join(request.GET[k][:60] for k in ("utm_source", "utm_medium", "utm_campaign") if request.GET.get(k))
+    referrer = request.META.get("HTTP_REFERER", "")
+    return {
+        "services": request.GET.getlist("service"),
+        "engagement": request.GET.get("engagement", ""),
+        "source": (source or referrer)[:200],
+    }
+
+
+def _sections(request, page):
+    """The page's sections without anything that belongs to a hidden offer or page (core/offers.py)."""
+    request.hidden_links = Hidden()
+    return request.hidden_links.prune(page.sections.all())
 
 
 def _paginate(request, sections):
@@ -67,7 +133,13 @@ def _paginate(request, sections):
     for s in sections:
         if not s.paginated:
             continue
-        paginator = Paginator(s.feed_queryset(), s.per_page)
+        rows = s.feed_queryset()
+        if s.layout == "projects":
+            s.filters = list(Service.objects.filter(projects__in=rows).distinct())
+            s.filter_on = request.GET.get("service", "")
+            if s.filter_on:
+                rows = rows.filter(service__code=s.filter_on)
+        paginator = Paginator(rows, s.per_page)
         if raw is None:
             s.page_obj = paginator.page(1)
         else:
@@ -88,7 +160,7 @@ def _page_qs():
 
 
 def _render_page(request, obj, extra=None):
-    sections = _sections(obj)
+    sections = _sections(request, obj)
     _paginate(request, sections)
     return render(
         request,
@@ -96,7 +168,7 @@ def _render_page(request, obj, extra=None):
         {
             "page": obj,
             "sections": sections,
-            "form": None,
+            "form": QuoteForm() if any(s.layout == "quote_form" for s in sections) else None,
             "is_home": (obj.draft_of or obj).slug == "home",
             "uses_three": any(s.uses_three for s in sections),
             "seo": seo_data.page_seo(request, obj, sections, preview=True),
@@ -108,14 +180,20 @@ def _render_page(request, obj, extra=None):
 def page(request, slug="home"):
     versioning.publish_due()  # scheduled drafts go live on the first visit after their time
     obj = get_object_or_404(_page_qs().live(), slug=slug, is_active=True)
-    sections = _sections(obj)
+    sections = _sections(request, obj)
+    if request.hidden_links.url(obj.get_absolute_url()):
+        raise Http404("This offer is switched off")
     if request.GET.get("page") == "1":  # page 1 has one address: the page itself
         return redirect(obj.get_absolute_url(), permanent=True)
     paged = _paginate(request, sections)
     form = None
-    if any(s.layout == "contact" for s in sections):
+    quote = next((s for s in sections if s.layout == "quote_form"), None)
+    if quote or any(s.layout == "contact" for s in sections):
+        anchor = (quote.anchor if quote else "") or "contact-form"
+        options = {"extra_engagements": quote.list_lines} if quote else {}
+        make_form = QuoteForm if quote else ContactForm
         if request.method == "POST":
-            form = ContactForm(request.POST)
+            form = make_form(request.POST, **options)
             if throttle.blocked("contact", request):
                 form.add_error(
                     None, "Thank you, we already have your messages. Please wait a few minutes before sending more."
@@ -124,12 +202,16 @@ def page(request, slug="home"):
                 throttle.hit("contact", request)
                 msg = form.save(commit=False)
                 msg.page = request.path
-                msg.save()
-                notify_new_message(msg)
-                messages.success(request, SiteSettings.load().contact_success)
-                return redirect(f"{request.path}#contact-form")
+                earlier = _same_enquiry(msg) if quote else None
+                if earlier is None:
+                    msg.save()
+                    notify_new_message(msg)
+                    acknowledge(msg)
+                messages.success(request, _fill(SiteSettings.load().contact_success, earlier or msg))
+                return redirect(f"{request.path}#{anchor}")
         else:
-            form = ContactForm(initial={"interest": request.GET.get("interest", "")})
+            initial = _quote_initial(request) if quote else {"interest": request.GET.get("interest", "")}
+            form = make_form(initial=initial, **options)
     return render(
         request,
         "page.html",
@@ -147,12 +229,17 @@ def page(request, slug="home"):
 def _list_page(slug):
     """The list page (Blog / Success stories): breadcrumb parent and its call-to-action band."""
     parent = Page.objects.live().filter(slug=slug, is_active=True).first()
-    secs = list(parent.sections.filter(is_active=True)) if parent else []
+    secs = Hidden().prune(parent.sections.filter(is_active=True)) if parent else []
     cta = [s for s in secs if s.layout == "cta"][:1]
     label = next(
         (s.crumb_list[-1][0] for s in secs if s.layout == "page_hero" and s.crumb_list), parent.title if parent else ""
     )
     return parent, label, cta
+
+
+def _more_title(parent, layout):
+    """Heading above the other posts on a post's page: the list section's "Second heading"."""
+    return parent.sections.filter(layout=layout).values_list("sub_title", flat=True).first() if parent else ""
 
 
 def blog_detail(request, slug):
@@ -169,7 +256,7 @@ def blog_detail(request, slug):
             "parent_label": label or "Blog",
             "cta": cta,
             "more": more,
-            "more_title": "More Articles",
+            "more_title": _more_title(parent, "blog_list") or "More Articles",
             "title": post.title,
             "eyebrow": post.category,
             "image": post.img,
@@ -179,6 +266,47 @@ def blog_detail(request, slug):
             ],
             "seo": seo_data.detail_seo(
                 request, "blog", post, post.title, post.short_description, post.img, parent, label or "Blog"
+            ),
+        },
+    )
+
+
+def project_detail(request, slug):
+    project = get_object_or_404(Project.objects.live().select_related("service"), slug=slug)
+    parent, label, cta = _list_page("portfolio")
+    grid = parent.sections.filter(layout="projects", is_active=True).first() if parent else None
+    labels = (grid or Section(layout="projects")).project_labels
+    return render(
+        request,
+        "detail.html",
+        {
+            "kind": "project",
+            "obj": project,
+            "facts": [(name, text) for name, text in zip(labels, project.facts, strict=True) if text.strip()],
+            "parent": parent,
+            "parent_label": label or "Portfolio",
+            "cta": cta,
+            "title": project.title,
+            "eyebrow": project.get_kind_display(),
+            "image": project.img,
+            "image_alt": project.image_alt,
+            "meta": [
+                x
+                for x in [
+                    project.service.name if project.service else "",
+                    f"{project.completed_on:%B %Y}" if project.completed_on else "",
+                ]
+                if x
+            ],
+            "seo": seo_data.detail_seo(
+                request,
+                "project",
+                project,
+                project.title,
+                project.short_description,
+                project.img,
+                parent,
+                label or "Portfolio",
             ),
         },
     )
@@ -309,11 +437,16 @@ def sitemap_xml(request):
         .values_list("object_id", "m")
     )
     urls = []
+    hidden = Hidden()
     for p in Page.objects.live().filter(is_active=True, noindex=False, canonical_url=""):
+        if hidden.url(p.get_absolute_url()):
+            continue
         last = max([d for d in (p.updated_at, changed.get(p.pk)) if d], default=None)
         urls.append((base + p.get_absolute_url(), last, "1.0" if p.slug == "home" else "0.8"))
     for b in BlogPost.objects.live():
         urls.append((base + b.get_absolute_url(), b.updated_at, "0.6"))
+    for w in Project.objects.live():
+        urls.append((base + w.get_absolute_url(), w.updated_at, "0.6"))
     for st in SuccessStory.objects.live().exclude(description=""):
         urls.append((base + st.get_absolute_url(), st.updated_at, "0.5"))
     body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
@@ -338,10 +471,18 @@ def llms_txt(request):
         text = " ".join((text or "").split())
         return f"- [{title}]({base}{url})" + (f": {text}" if text else "")
 
-    pages = Page.objects.live().filter(is_active=True, noindex=False, canonical_url="")
+    hidden = Hidden()
+    pages = [
+        p
+        for p in Page.objects.live().filter(is_active=True, noindex=False, canonical_url="")
+        if not hidden.url(p.get_absolute_url())
+    ]
+    offers = Service.objects.filter(is_active=True).exclude(code="")
     out = [f"# {site.seo_name}", ""]
     if site.meta_description:
         out += [f"> {' '.join(site.meta_description.split())}", ""]
+    if offers:
+        out += ["## Services", ""] + [line(o.name, o.link_url, o.short_description) for o in offers] + [""]
     out += ["## Pages", ""] + [line(p.title, p.get_absolute_url(), p.meta_description) for p in pages]
     posts = list(BlogPost.objects.live())
     if posts:

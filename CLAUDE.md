@@ -11,6 +11,7 @@ Dynamic Django site: every page is `Page` → `Section` (layout = `templates/sec
 - CI: `.github/workflows/ci.yml` runs lint, format, `makemigrations --check`, `check --deploy` and the tests on Python 3.12 + PostgreSQL for every push
 - Production checklist: `DJANGO_DEBUG=0 DJANGO_SECRET_KEY=<long> DJANGO_ALLOWED_HOSTS=wiseteck.dev py -3.13 manage.py check --deploy` (must report no issues)
 - Fresh content: `py -3.13 manage.py seed_content --reset` (wipes admin edits — never on the live server)
+- Commercial wording (V8 specification): `py -3.13 manage.py build_commercial --yes` after the seed. Replaces admin edits: on the live server only once, at the release
 - After model changes: `py -3.13 manage.py makemigrations core` then `migrate`. Content changes for the live site go in a data migration that only updates values still equal to the seed (see 0007)
 
 ## Conventions
@@ -20,6 +21,7 @@ Dynamic Django site: every page is `Page` → `Section` (layout = `templates/sec
 - Colours: never hard-code a colour outside `:root`. Colour schemes (Site Settings) recolour the `--p-*` palette, the drawing scripts (`T("#hex")` / `T3(0xhex)` in wt-waves.js / hero-three.js) and server-drawn SVG (`|themed:theme`, `recolor_markup`) — see `core/theme.py`. New drawing colours must go through those helpers.
 - No site text in templates: wording lives in the database (seed: `core/management/commands/seed_content.py`), editable in the admin.
 - A new section type = model choice in `Section.LAYOUTS` + `templates/sections/<layout>.html` + entry in `core/layouts.py` (admin field guide) — see the `new-section-layout` skill.
+- Offers: a `Service` with an offer code is the single switch for that offer. New links to an offer need no extra code: `core/offers.py` prunes menus, buttons, cards, in-text links, sitemap and `llms.txt`. Never publish unverified claims, prices, guarantees or education-programme content here.
 - Custom fields (the site's answer to WordPress ACF): content with known fields gets its own model and admin screen (e.g. `Course`, shown by the `courses` layout); one-off facts are a section's **extra details** (`Detail`: label + value rows, drawn by `sections/_details.html` where the layout's GUIDE entry has `details=`). Section children (items, details) are saved in page versions and drafts (`core/versioning.py`).
 - Admin panel = the original site's panel (`core/adminpanel/`, `templates/adminpanel/`), styled only through its `--ap-*` tokens. No inline JS handlers (CSP): behaviour goes in `static/js/adminpanel.js`.
 - Security: the CSP allows scripts, styles and fonts from the site only (Inter and Font Awesome are self-hosted in `static/vendor/`); a new third-party source must be added to `SECURE_CSP` in `config/settings.py`. Google Analytics widens it per response (`AnalyticsCSPMiddleware`) only when Site Settings has an ID.

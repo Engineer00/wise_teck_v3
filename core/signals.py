@@ -4,9 +4,9 @@ a permanent (301) redirect from the old address is added automatically (Admin â†
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
-from .models import BlogPost, Page, Redirect, SuccessStory
+from .models import BlogPost, Page, Project, Redirect, SuccessStory
 
-TRACKED = (Page, BlogPost, SuccessStory)
+TRACKED = (Page, BlogPost, SuccessStory, Project)
 
 
 @receiver(pre_save)

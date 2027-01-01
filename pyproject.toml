@@ -18,6 +18,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+"core/management/commands/build_commercial.py" = ["E501"]  # website wording
 # content and drawing data: long strings are the data itself
 "core/management/commands/seed_content.py" = ["E501"]
 "core/motifs.py" = ["E501"]

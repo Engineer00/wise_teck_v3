@@ -32,6 +32,7 @@
       </label>
     </form>
     {% endfor %}
+    {% if resource == "messages" %}<a class="ap-btn" href="{% url 'adminpanel_enquiries_export' %}">Download CSV</a>{% endif %}
     {% if can_add %}<a class="ap-btn ap-btn-primary" href="{% url 'adminpanel_add' resource %}{% if active_filters.page %}?page={{ active_filters.page }}{% endif %}">Add {{ meta.singular }}</a>{% endif %}
   </div>
 </div>

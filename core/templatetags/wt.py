@@ -4,7 +4,7 @@ Text conventions (also explained in the admin help texts):
   hl      title + "words to colour"  -> words wrapped in <span class="accent">
   br      "Skills|Development"       -> Skills<br/>Development
   nobr    "Skills|Development"       -> Skills Development
-  rich    **bold**                   -> <b>bold</b>   (inline text)
+  rich    **bold**                   -> <b>bold</b>   (inline text); [text](/page/) -> a link
   paras   blank line = new paragraph, **bold** kept
 """
 
@@ -21,8 +21,12 @@ register = template.Library()
 _BOLD = re.compile(r"\*\*(.+?)\*\*", re.S)
 
 
+_LINK = re.compile(r"\[([^\]\[]+)\]\(((?:/|#|https://|mailto:|tel:)[^\s()]*)\)")
+
+
 def _rich(text):
-    return _BOLD.sub(r"<b>\1</b>", escape(text or ""))
+    text = _LINK.sub(r'<a href="\2">\1</a>', escape(text or ""))
+    return _BOLD.sub(r"<b>\1</b>", text)
 
 
 @register.filter
@@ -127,8 +131,35 @@ def same_page(url, path):
     return _page_of(url) == path
 
 
+@register.filter
+def contact_rows(section, site):
+    """Contact cards: {phone}, {email} and {address} come from Site Settings (one place to change them); a card whose
+    detail is empty there is left out."""
+    links = {"phone": site.phone_link if site.phone else "", "email": f"mailto:{site.email}" if site.email else ""}
+    rows = []
+    for item in section.main_items:
+        text, link, missing = item.text, item.link_url, False
+        for name in ("phone", "email", "address"):
+            if f"{{{name}}}" in text:
+                value = getattr(site, name).strip()
+                missing = missing or not value
+                text, link = text.replace(f"{{{name}}}", value), link or links.get(name, "")
+        if not missing:
+            rows.append({"icon": item.icon, "title": item.title, "text": text, "link": link})
+    return rows
+
+
 @register.simple_tag
 def srcset(url, slot):
     """srcset + sizes for an uploaded photo (WebP copies, core/images.py); nothing for links, SVG or GIF."""
     value = images.srcset(url)
     return format_html(' srcset="{}" sizes="{}"', value, images.DRAWN[slot]) if value else ""
+
+
+@register.filter
+def nth(values, n):
+    """The nth value of a list, counting from 0; empty when there is none (table column names)."""
+    try:
+        return values[int(n)]
+    except (IndexError, TypeError, ValueError):
+        return ""

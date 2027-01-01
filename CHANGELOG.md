@@ -13,6 +13,27 @@ How to run, test and deploy the site: [README.md](README.md) and [DEPLOY.md](DEP
 | **Server folder** | `/srv/wiseteck/app` (code), `/srv/wiseteck/.env` (settings), `/srv/wiseteck/app/media` (uploads). dehleze.store lives separately in `/home/dehleze/` and is never touched |
 | **Passwords** | The server `root` and live admin passwords were changed to strong random ones on 21 Nov 2026 and shared privately. They are never written in this repository (it is public) |
 
+## 2027-01-01: commercial website (branch `feature/commercial-v8`, not live yet)
+
+The site now follows the "WISE Teck Website Content and Architecture V8" specification: a digital-services company for
+businesses, not an education programme.
+
+- **Pages (13 public)**: Home, Services, four service pages, Engagement Models, About, Insights with two articles,
+  Contact / Request a Quote, Privacy. Staff Augmentation and Portfolio are built but hidden: the first until management
+  approves the offer, the second until a reviewed project is published.
+- **One switch per offer** (admin: Services > Show): hides its page, menu and footer links, cards, buttons, in-text
+  links, quote option, sitemap and `llms.txt` entries together (`core/offers.py`).
+- **Request a Quote** form and **Enquiries** in the admin: reference number, status, owner, next action, notes, CSV.
+  The enquiry is saved before any email is sent; `manage.py retry_alerts` resends alerts that failed.
+- **Portfolio**: a project can only be published with a named reviewer and confirmed permission.
+- **SEO**: organisation type, Service and FAQ structured data, sitemap and `llms.txt` follow what is public.
+- **Phones and tablets**: comparison tables become cards, labels above full-width inputs, text before its checklist,
+  the odd last step centred. Checked at 360, 390, 768, 1024 and 1440px.
+- The old email `info@wise-teck.org` is removed: that domain does not exist. Buttons and cards that need an email stay
+  hidden until Site Settings has one.
+- `manage.py build_commercial --yes` writes the wording. It replaces admin edits on those pages (old versions stay in
+  the page history). Migration `0023_commercial_site`.
+
 ## 2026-11-29: SEO and final test checklists
 
 - Checked on the live site (read only): wiseteck.dev, http → https, robots.txt, sitemap.xml (16 addresses, all 200,

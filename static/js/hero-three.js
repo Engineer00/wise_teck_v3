@@ -507,8 +507,7 @@
       console.error("Three.js library not loaded.");
       stage.classList.add("hero__three-stage--error");
       if (fallback) {
-        fallback.hidden = false;
-        fallback.textContent = "3D library failed to load. Refresh the page.";
+        fallback.hidden = true;
       }
       return null;
     }
@@ -524,8 +523,7 @@
       console.error("HeroThree failed to start:", err);
       stage.classList.add("hero__three-stage--error");
       if (fallback) {
-        fallback.hidden = false;
-        fallback.textContent = "3D preview unavailable.";
+        fallback.hidden = true;
       }
       return null;
     }

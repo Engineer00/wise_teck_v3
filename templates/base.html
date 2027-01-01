@@ -25,7 +25,7 @@
 </svg>
 <div class="topbar">
   <div class="container">
-    <div class="group topbar-org"><span><i class="fa-solid fa-building-columns"></i>{{ site.topbar_text }}</span></div>
+    <div class="group topbar-org">{% if site.topbar_text %}<span><i class="fa-solid fa-building-columns"></i>{{ site.topbar_text }}</span>{% endif %}</div>
     <div class="group">
       {% if site.phone %}<a href="{{ site.phone_link }}"><i class="fa-solid fa-phone"></i>{{ site.phone }}</a>{% endif %}
       {% if site.email %}<a href="mailto:{{ site.email }}"><i class="fa-solid fa-envelope"></i>{{ site.email }}</a>{% endif %}
@@ -44,7 +44,7 @@
       <div class="ft-col">
         {% include "partials/logo.html" with cls="logo ft-logo" %}
         {% if site.footer_text %}<p class="ft-tag">{{ site.footer_text }}</p>{% endif %}
-        <div class="social">{% for name, url, label, icon in site.socials %}<a href="{{ url }}" aria-label="{{ label }}" target="_blank" rel="noopener"><i class="fa-brands {{ icon }}"></i></a>{% endfor %}</div>
+        <div class="social">{% for name, url, label, icon in site.socials %}<a href="{{ url }}" aria-label="{{ label }}" target="_blank" rel="noopener"><i class="{% if name == "fiverr" %}fa-solid fa-briefcase{% else %}fa-brands {{ icon }}{% endif %}"></i></a>{% endfor %}</div>
       </div>
       {% for col in footer_columns %}<div class="ft-col"><h2 class="ft-title">{{ col.title }}</h2>{% for l in col.links.all %}<a href="{{ l.url }}">{{ l.label }}</a>{% endfor %}</div>
       {% endfor %}<div class="ft-col">{% if site.footer_contact_title %}<h2 class="ft-title">{{ site.footer_contact_title }}</h2>{% endif %}<div class="ft-contact">

@@ -20,9 +20,10 @@ urlpatterns = [
     path("preview/page/<int:pk>/", views.preview_page, name="preview_page"),
     path("preview/version/<int:pk>/", views.preview_revision, name="preview_revision"),
     path("blog/<slug:slug>/", views.blog_detail, name="blog_detail"),
+    path("portfolio/<slug:slug>/", views.project_detail, name="project_detail"),
     path("success-stories/<slug:slug>/", views.story_detail, name="story_detail"),
     path("", views.page, name="home"),
-    path("<slug:slug>/", views.page, name="page"),
+    path("<path:slug>/", views.page, name="page"),
 ]
 
 if settings.DEBUG:

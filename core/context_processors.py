@@ -3,7 +3,8 @@ import time
 from django.db.models import Prefetch
 
 from . import theme
-from .models import FooterColumn, NavItem, Program, SiteSettings
+from .models import FooterColumn, FooterLink, NavItem, Program, SiteSettings
+from .offers import Hidden
 
 ASSET_V = time.strftime("%Y%m%d%H%M%S")  # cache-buster: browsers re-fetch CSS/JS after each deploy / restart
 
@@ -20,7 +21,11 @@ def site(request):
             "theme_map": "",
             "theme_preview": "",
         }
-    children = NavItem.objects.filter(is_active=True)
+    hidden = getattr(request, "hidden_links", None) or Hidden()
+    menu = NavItem.objects.filter(is_active=True)
+    menu = menu.exclude(pk__in=[n.pk for n in menu if hidden.url(n.url)])
+    links = FooterLink.objects.all()
+    links = links.exclude(pk__in=[n.pk for n in links if hidden.url(n.url)])
     site_settings = SiteSettings.load()
     scheme, preview_name = _scheme(request, site_settings)
     request.uses_analytics = bool(site_settings.ga_id)  # AnalyticsCSPMiddleware allows Google's scripts on these pages
@@ -30,11 +35,9 @@ def site(request):
         "theme_css": theme.css_overrides(scheme),
         "theme_map": theme.js_map(scheme),
         "theme_preview": preview_name,
-        "nav": NavItem.objects.filter(parent__isnull=True, is_active=True).prefetch_related(
-            Prefetch("children", queryset=children)
-        ),
-        "footer_columns": FooterColumn.objects.prefetch_related("links"),
-        "programs": Program.objects.filter(is_active=True),
+        "nav": menu.filter(parent__isnull=True).prefetch_related(Prefetch("children", queryset=menu)),
+        "footer_columns": FooterColumn.objects.prefetch_related(Prefetch("links", queryset=links)),
+        "programs": [p for p in Program.objects.filter(is_active=True) if not hidden.url(p.link_url)],
         "asset_v": ASSET_V,
     }
 

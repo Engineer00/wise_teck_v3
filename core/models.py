@@ -15,6 +15,7 @@ Text conventions used by the templates (see core/templatetags/wt.py):
 
 import re
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator, RegexValidator
 from django.db import models
@@ -90,6 +91,8 @@ class SiteSettings(models.Model):
     instagram = models.CharField(max_length=300, blank=True, default="#")
     linkedin = models.CharField(max_length=300, blank=True, default="#")
     youtube = models.CharField(max_length=300, blank=True, default="#")
+    upwork = models.CharField("Upwork profile", max_length=300, blank=True, help_text="Only a verified profile.")
+    fiverr = models.CharField("Fiverr profile", max_length=300, blank=True, help_text="Only a verified profile.")
     copyright = models.CharField(
         "Copyright line", max_length=200, blank=True, help_text="Optional line at the very bottom of the footer."
     )
@@ -103,6 +106,17 @@ class SiteSettings(models.Model):
         "Empty = the address the visitor used.",
     )
     seo_name = models.CharField("Organisation name (search engines)", max_length=120, default="Wise-Teck")
+    org_type = models.CharField(
+        "Organisation type (search engines)",
+        max_length=40,
+        default="EducationalOrganization",
+        choices=[
+            ("Organization", "Organisation / business"),
+            ("ProfessionalService", "Professional service (local business)"),
+            ("EducationalOrganization", "Educational organisation"),
+        ],
+        help_text="What Google and AI search are told this organisation is.",
+    )
     seo_suffix = models.CharField(
         "Added after page titles",
         max_length=60,
@@ -191,6 +205,14 @@ class SiteSettings(models.Model):
     contact_error = models.CharField(
         "Message shown when a field needs fixing", max_length=300, default="Please check the highlighted fields."
     )
+    ack_subject = models.CharField(
+        "Confirmation email subject", max_length=160, blank=True, help_text="{ref} becomes the enquiry reference."
+    )
+    ack_body = models.TextField(
+        "Confirmation email text",
+        blank=True,
+        help_text="Sent to people who leave an email address. {name} and {ref} are filled in. Empty = no email.",
+    )
     # announcement bar (top of every page)
     announcement = models.CharField(
         "Announcement",
@@ -269,6 +291,8 @@ class SiteSettings(models.Model):
                 ("instagram", self.instagram, "Instagram", "fa-instagram"),
                 ("linkedin", self.linkedin, "LinkedIn", "fa-linkedin-in"),
                 ("youtube", self.youtube, "YouTube", "fa-youtube"),
+                ("upwork", self.upwork, "Upwork", "fa-upwork"),
+                ("fiverr", self.fiverr, "Fiverr", "fa-fiverr"),
             ]
             if url and url.strip() not in ("#", "")
         ]
@@ -352,7 +376,17 @@ class PageQuerySet(models.QuerySet):
 
 
 class Page(models.Model):
-    slug = models.SlugField(unique=True, help_text="Web address. Use 'home' for the homepage.")
+    slug = models.CharField(
+        max_length=120,
+        unique=True,
+        validators=[
+            RegexValidator(
+                r"^[a-z0-9]+(?:[-_/][a-z0-9]+)*$",
+                "Use small letters, numbers and hyphens; a / puts the page under another one, e.g. services/seo.",
+            )
+        ],
+        help_text="Web address. Use 'home' for the homepage. A / puts it under another page, e.g. services/seo.",
+    )
     title = models.CharField(
         "Page title (Google + browser tab)",
         max_length=160,
@@ -454,6 +488,11 @@ class Section(models.Model):
         ("team", "Team members (from Team)"),
         ("services_feed", "Services (from Services)"),
         ("courses", "Courses (from Courses)"),
+        ("offers", "Services and engagement options (from Services)"),
+        ("faq", "Questions and answers"),
+        ("table", "Comparison table"),
+        ("projects", "Portfolio projects (from Portfolio)"),
+        ("quote_form", "Contact details + request-a-quote form"),
     ]
     HERO_LAYOUTS = ("home_hero", "page_hero")
     VISUALS = [
@@ -479,6 +518,12 @@ class Section(models.Model):
         "Anchor id", blank=True, help_text="Lets links jump here, e.g. 'objectives' for /about/#objectives."
     )
     is_active = models.BooleanField("Show", default=True)
+    show_when = models.CharField(
+        "Show only when",
+        max_length=60,
+        blank=True,
+        help_text="Ties this section to a service or engagement option: it appears and disappears with that offer.",
+    )
     spacing = models.CharField(max_length=10, choices=[("", "Normal"), ("tight", "Tight")], blank=True)
     divider_after = models.CharField(
         "Wave divider after",
@@ -566,6 +611,16 @@ class Section(models.Model):
         max_length=200,
         blank=True,
         help_text="Heading above the second list (e.g. skill tiles, collaborators).",
+    )
+    item_group = models.CharField(
+        "Which offers",
+        max_length=12,
+        blank=True,
+        choices=[
+            ("", "Services and engagement options"),
+            ("service", "Services"),
+            ("engagement", "Engagement options"),
+        ],
     )
     feed_limit = models.PositiveIntegerField(
         "How many to show",
@@ -655,10 +710,16 @@ class Section(models.Model):
     def img2(self):
         return image_src(self.image2, self.image2_url)
 
-    PAGINATED = {"blog_list": 9, "story_grid": 8}  # list layouts with page numbers: default cards per page
+    PAGINATED = {
+        "blog_list": 9,
+        "story_grid": 8,
+        "projects": 9,
+    }  # list layouts with page numbers: default cards per page
 
     @property
     def paginated(self):
+        if self.layout == "projects" and self.page.slug == "home":  # the home page shows a few, without page numbers
+            return False
         return self.layout in self.PAGINATED
 
     @property
@@ -673,6 +734,7 @@ class Section(models.Model):
             "team": TeamMember,
             "services_feed": Service,
             "courses": Course,
+            "projects": Project,
         }.get(self.layout)
         if not model:
             return None
@@ -717,7 +779,51 @@ class Section(models.Model):
     @property
     def is_empty(self):
         """A list section with nothing to show is left out of the page, together with its wave."""
-        return self.layout == "courses" and not self.course_cards
+        return (
+            (self.layout == "courses" and not self.course_cards)
+            or (self.layout == "projects" and not self.feed)
+            or (self.layout == "offers" and not self.offers)
+        )
+
+    @cached_property
+    def offers(self):
+        """Offers section: the services and engagement options that are switched on."""
+        if self.layout != "offers":
+            return []
+        rows = Service.objects.filter(is_active=True).exclude(code="")
+        if self.item_group in ("service", "engagement"):
+            rows = rows.filter(kind=self.item_group)
+        return list(rows)
+
+    QUOTE_LABELS = (
+        ("Your name", "Full name"),
+        ("Organisation", "Optional"),
+        ("Email", "you@example.com"),
+        ("Phone / WhatsApp", "+92 ..."),
+        ("Best way to reply", "Email, phone or WhatsApp"),
+        ("Services needed", "Help me choose"),
+        ("How would you like to work?", ""),
+        ("Your brief", "What do you need, and what should the result be?"),
+        ("Timing", "Optional"),
+        ("Budget and currency", "Optional"),
+    )
+
+    @property
+    def quote_labels(self):
+        """Quote form: ten "Label | hint" lines from "Form labels", with sensible defaults."""
+        lines = [line for line in self.form_fields.splitlines() if line.strip()]
+        out = []
+        for n, default in enumerate(self.QUOTE_LABELS):
+            label, _, hint = lines[n].partition("|") if n < len(lines) else (default[0], "", default[1])
+            out.append((label.strip(), hint.strip()))
+        return out
+
+    PROJECT_LABELS = ("Problem", "Scope", "Approach", "Tools", "Our contribution", "Output", "Results", "Limitations")
+
+    @property
+    def project_labels(self):
+        lines = self.list_lines
+        return [lines[n] if n < len(lines) else label for n, label in enumerate(self.PROJECT_LABELS)]
 
     @property
     def extra_details(self):
@@ -816,8 +922,34 @@ class Detail(models.Model):
 
 # ---------------------------------------------------------------------------------------------- inbox
 class ContactMessage(models.Model):
-    """Messages sent from the Contact page form. Read and mark them in /admin/."""
+    """Enquiries from the contact / quote form: one record and one reference each. Worked through in /admin/."""
 
+    STATUSES = [
+        ("new", "New"),
+        ("reviewing", "Reviewing"),
+        ("qualified", "Qualified"),
+        ("proposal", "Proposal"),
+        ("won", "Won"),
+        ("lost", "Lost"),
+    ]
+
+    reference = models.CharField(max_length=20, blank=True, db_index=True, editable=False)
+    organisation = models.CharField(max_length=160, blank=True)
+    reply_by = models.CharField("Best way to reply", max_length=60, blank=True)
+    services = models.CharField("Services needed", max_length=300, blank=True)
+    engagement = models.CharField(max_length=120, blank=True)
+    timing = models.CharField(max_length=160, blank=True)
+    budget = models.CharField(max_length=120, blank=True)
+    consent = models.BooleanField("Accepted the privacy notice", default=False)
+    source = models.CharField(max_length=200, blank=True, help_text="Where the enquiry came from.")
+    status = models.CharField(max_length=12, choices=STATUSES, default="new")
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    next_action = models.CharField(max_length=200, blank=True)
+    due_date = models.DateField(null=True, blank=True)
+    internal_notes = models.TextField(blank=True, help_text="Never shown on the website.")
+    alert_pending = models.BooleanField("Alert email still to be sent", default=False, editable=False)
     name = models.CharField(max_length=120)
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=40, blank=True)
@@ -833,6 +965,16 @@ class ContactMessage(models.Model):
 
     def __str__(self):
         return f"{self.name} <{self.email or self.phone}>"
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if not self.reference:
+            self.reference = f"WT-{self.created_at:%y%m}-{self.pk:04d}"
+            type(self).objects.filter(pk=self.pk).update(reference=self.reference)
+
+    @property
+    def is_overdue(self):
+        return bool(self.due_date and self.due_date < timezone.localdate() and self.status not in ("won", "lost"))
 
 
 # ---------------------------------------------------------------------------------------------- content feeds
@@ -974,7 +1116,19 @@ class BlogPost(models.Model):
 
 
 class Service(models.Model):
+    """A service or an engagement option. With a code it is an "offer": one switch (Show) controls its cards, menu
+    links, buttons, quote-form option, page, sitemap entry and structured data (core/offers.py)."""
+
+    KINDS = [("service", "Service"), ("engagement", "Engagement option")]
+
     name = models.CharField(max_length=255)
+    kind = models.CharField(max_length=12, choices=KINDS, default="service")
+    code = models.SlugField(
+        "Offer code",
+        blank=True,
+        help_text="Short code used in quote links, e.g. ai-automation in /contact/?service=ai-automation#quote. "
+        "With a code, switching Show off hides this offer everywhere, including its page.",
+    )
     short_description = models.CharField(max_length=512, blank=True)
     image = models.ImageField("Photo", upload_to="services/", blank=True)
     icon_file = models.FileField(
@@ -999,6 +1153,75 @@ class Service(models.Model):
     @property
     def img(self):
         return image_src(self.image)
+
+
+class Project(models.Model):
+    """Portfolio: reviewed client work and demonstrations. /portfolio/ stays hidden until one is published."""
+
+    KINDS = [("client", "Client work"), ("demo", "Demonstration"), ("training", "Training project")]
+
+    title = models.CharField(max_length=200)
+    slug = models.SlugField(max_length=200, unique=True, blank=True, help_text="Filled in automatically if left empty.")
+    kind = models.CharField("Project type", max_length=12, choices=KINDS, default="demo")
+    service = models.ForeignKey(Service, null=True, blank=True, on_delete=models.SET_NULL, related_name="projects")
+    short_description = models.CharField(max_length=300, blank=True, help_text="Shown on the card and in search.")
+    image = models.ImageField(upload_to="projects/", blank=True)
+    image_alt = models.CharField("Photo description", max_length=200, blank=True)
+    problem = models.TextField(blank=True)
+    scope = models.TextField("Agreed scope", blank=True)
+    approach = models.TextField(blank=True)
+    tools = models.CharField(max_length=300, blank=True)
+    contribution = models.TextField("Our contribution", blank=True)
+    output = models.TextField("Reviewed output", blank=True)
+    results = models.TextField(blank=True, help_text="Only measured, verified results, with the period and baseline.")
+    limitations = models.TextField(blank=True)
+    link_label = models.CharField(max_length=80, blank=True)
+    link_url = models.CharField("Live site, demo or video", max_length=300, blank=True)
+    completed_on = models.DateField("Date", null=True, blank=True)
+    reviewer = models.CharField("Reviewed by (internal)", max_length=120, blank=True)
+    permission = models.BooleanField("Permission to publish is confirmed", default=False)
+    display_order = models.PositiveIntegerField("Order", default=0)
+    is_active = models.BooleanField("Published", default=False)
+    publish_at = models.DateTimeField("Go live at", null=True, blank=True, help_text=GO_LIVE_HELP)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects = LiveQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["display_order", "-completed_on", "-created_at"]
+
+    def __str__(self):
+        return self.title
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = unique_slug(self, self.title)
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return f"/portfolio/{self.slug}/"
+
+    def clean(self):
+        if self.is_active and not (self.permission and self.reviewer.strip()):
+            raise ValidationError("Before publishing, name the reviewer and confirm the permission to publish.")
+
+    @property
+    def img(self):
+        return image_src(self.image)
+
+    @property
+    def facts(self):
+        return [
+            self.problem,
+            self.scope,
+            self.approach,
+            self.tools,
+            self.contribution,
+            self.output,
+            self.results,
+            self.limitations,
+        ]
 
 
 class Course(models.Model):

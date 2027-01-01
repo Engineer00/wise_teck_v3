@@ -15,6 +15,7 @@ urlpatterns = [
     path("media/upload/", media.upload, name="adminpanel_media_upload"),
     path("media/delete/", media.delete, name="adminpanel_media_delete"),
     path("pages/<int:pk>/reorder-sections/", views.page_reorder_sections, name="adminpanel_reorder_sections"),
+    path("messages/export/", views.enquiries_export, name="adminpanel_enquiries_export"),
     path("messages/<int:pk>/toggle-read/", views.contact_mark_read, name="adminpanel_contact_toggle_read"),
     path("pages/<int:pk>/create-draft/", views.page_create_draft, name="adminpanel_create_draft"),
     path("pages/<int:pk>/publish/", views.page_publish_draft, name="adminpanel_publish_draft"),

@@ -72,6 +72,17 @@ What this release (23 November 2026) changes on the server:
   alignment, Lighthouse panel). New address: `/llms.txt`.
 - Optional, once: switch on the Lighthouse panel (*Daily Lighthouse check* below).
 
+### Commercial website release (once, branch `feature/commercial-v8`)
+
+Do step 1 (back up) first: this release changes the wording of the live site. After `migrate` in step 3 run, once:
+
+```
+../venv/bin/python manage.py build_commercial --yes
+```
+
+It rewrites the public pages, menus, services and Site Settings texts. Then set the public email and the addresses that
+receive enquiries in Site Settings, and send one test enquiry. Do not run it again later: it would replace admin edits.
+
 ### Daily Lighthouse check (once)
 
 The check itself runs on GitHub every day; this lets its results appear on the admin dashboard.

@@ -7,6 +7,7 @@ fields appear in the panel automatically.
 import re
 
 from django import forms
+from django.contrib.auth import get_user_model
 from django.forms import inlineformset_factory, modelform_factory
 
 from .. import theme
@@ -21,6 +22,7 @@ from ..models import (
     NavItem,
     Page,
     Program,
+    Project,
     Redirect,
     Section,
     Service,
@@ -143,7 +145,18 @@ class ServiceBase(StyledForm):
 
 ServiceForm = styled(
     Service,
-    ("name", "short_description", "image", "icon_file", "icon", "link_url", "display_order", "is_active"),
+    (
+        "name",
+        "kind",
+        "code",
+        "short_description",
+        "image",
+        "icon_file",
+        "icon",
+        "link_url",
+        "display_order",
+        "is_active",
+    ),
     base=ServiceBase,
 )
 
@@ -164,7 +177,74 @@ CourseForm = styled(
     widgets={"start_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")},
 )
 
-ContactMessageForm = styled(ContactMessage, ("name", "email", "phone", "interest", "message", "page", "is_read"))
+ProjectForm = styled(
+    Project,
+    (
+        "title",
+        "slug",
+        "kind",
+        "service",
+        "short_description",
+        "image",
+        "image_alt",
+        "problem",
+        "scope",
+        "approach",
+        "tools",
+        "contribution",
+        "output",
+        "results",
+        "limitations",
+        "link_label",
+        "link_url",
+        "completed_on",
+        "reviewer",
+        "permission",
+        "display_order",
+        "is_active",
+        "publish_at",
+    ),
+    widgets={
+        "slug": forms.TextInput(attrs={"placeholder": "Auto-generated if blank"}),
+        "completed_on": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    },
+    base=BlogBase,
+)
+
+
+class EnquiryBase(StyledForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["owner"].queryset = get_user_model().objects.filter(is_staff=True, is_active=True)
+        self.fields["owner"].empty_label = "— Nobody yet —"
+
+
+ContactMessageForm = styled(
+    ContactMessage,
+    (
+        "status",
+        "owner",
+        "next_action",
+        "due_date",
+        "internal_notes",
+        "is_read",
+        "name",
+        "organisation",
+        "email",
+        "phone",
+        "reply_by",
+        "services",
+        "engagement",
+        "interest",
+        "message",
+        "timing",
+        "budget",
+        "page",
+        "source",
+    ),
+    widgets={"due_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")},
+    base=EnquiryBase,
+)
 
 # ----------------------------------------------------------------- website structure (v2)
 RESERVED_SLUGS = {
@@ -185,12 +265,16 @@ RESERVED_SLUGS = {
 }
 
 
+RESERVED_PARENTS = ("admin", "adminpanel", "static", "media", "preview", "api", "blog", "portfolio", "success-stories")
+
+
 class PageBase(StyledForm):
     """Live pages: address and Published. Drafts: no address (they use the live page's), plus 'Go live at'."""
 
     def clean_slug(self):
         slug = (self.cleaned_data.get("slug") or "").strip().lower()
-        if slug in RESERVED_SLUGS:
+        slug = slug.strip("/")
+        if slug in RESERVED_SLUGS or ("/" in slug and slug.split("/")[0] in RESERVED_PARENTS):
             raise forms.ValidationError("This address is used by the system. Please choose another one.")
         return slug
 
@@ -232,6 +316,7 @@ SECTION_FIELDS = (
     "order",
     "layout",
     "is_active",
+    "show_when",
     "anchor",
     "spacing",
     "divider_after",
@@ -276,13 +361,36 @@ SECTION_FIELDS = (
     "numbered",
     "item_label",
     "sub_title",
+    "item_group",
     "feed_limit",
     "form_title",
     "form_fields",
 )
+
+
+class SectionBase(StyledForm):
+    """ "Show only when" is a list of the offers in Content → Services."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        choices = [("", "Always")]
+        for code, name in Service.objects.exclude(code="").values_list("code", "name"):
+            choices += [(code, f"{name} is on"), (f"!{code}", f"{name} is off")]
+        current = self.instance.show_when
+        if current and current not in dict(choices):
+            choices.append((current, current))
+        old = self.fields["show_when"]
+        self.fields["show_when"] = forms.ChoiceField(
+            label=old.label, help_text=old.help_text, required=False, choices=choices
+        )
+        self.fields["show_when"].widget.attrs["class"] = "ap-input"
+        self.fields["show_when"].full = False
+
+
 SectionForm = styled(
     Section,
     SECTION_FIELDS,
+    base=SectionBase,
     widgets={
         "subtitle": forms.Textarea(attrs={"rows": 2}),
         "crumbs": forms.Textarea(attrs={"rows": 3}),

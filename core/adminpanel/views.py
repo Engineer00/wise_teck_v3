@@ -5,6 +5,7 @@ Ported from the original site's custom panel (same screens and styling) and exte
 v2 website structure: pages, sections with their cards, menu, footer and site settings.
 """
 
+import csv
 from datetime import datetime
 from urllib.parse import quote
 
@@ -14,7 +15,7 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -31,6 +32,7 @@ from ..models import (
     NavItem,
     Page,
     Program,
+    Project,
     Redirect,
     Revision,
     Section,
@@ -119,7 +121,10 @@ RESOURCES = {
             ("is_active", "Show", YES_NO),
         ],
         "fieldsets": [
-            ("Placement", ["page", "order", "layout", "is_active", "anchor", "spacing", "divider_after", "motif"]),
+            (
+                "Placement",
+                ["page", "order", "layout", "is_active", "show_when", "anchor", "spacing", "divider_after", "motif"],
+            ),
             ("Heading", ["crumbs", "eyebrow", "title", "highlight", "lined", "subtitle"]),
             ("Text", ["body", "note", "list_title", "list_items"]),
             (
@@ -152,7 +157,7 @@ RESOURCES = {
             ),
             ("Quote", ["quote_text", "quote_highlight", "quote_author", "quote_role", "quote_icon"]),
             ("Centre label / pill", ["center_small", "center_big", "center_url"]),
-            ("Cards", ["columns", "numbered", "item_label", "sub_title", "feed_limit"]),
+            ("Cards", ["columns", "numbered", "item_label", "sub_title", "item_group", "feed_limit"]),
             ("Contact form", ["form_title", "form_fields"]),
         ],
         "prefill": ["page"],
@@ -216,13 +221,14 @@ RESOURCES = {
             ("Top bar and contact", ["topbar_text", "phone", "email", "address", "registration"]),
             ("Header button", ["apply_label", "apply_url"]),
             ("Footer", ["footer_text", "footer_contact_title", "copyright"]),
-            ("Social links", ["facebook", "instagram", "linkedin", "youtube"]),
-            ("Contact form", ["notify_email", "contact_success", "contact_error"]),
+            ("Social links", ["facebook", "instagram", "linkedin", "youtube", "upwork", "fiverr"]),
+            ("Contact form", ["notify_email", "contact_success", "contact_error", "ack_subject", "ack_body"]),
             ("Page not found (404)", ["notfound_title", "notfound_highlight", "notfound_text", "notfound_button"]),
             (
                 "Search engines and statistics",
                 [
                     "seo_name",
+                    "org_type",
                     "site_url",
                     "meta_description",
                     "seo_suffix",
@@ -321,9 +327,42 @@ RESOURCES = {
         "label": "Services",
         "singular": "Service",
         "icon": "briefcase",
-        "list_fields": [("name", "Name"), ("display_order", "Order"), ("is_active", "Show"), ("created_at", "Created")],
-        "search_fields": ["name", "short_description"],
-        "filter_fields": [("is_active", "Show", YES_NO)],
+        "list_fields": [
+            ("name", "Name"),
+            ("kind", "Type"),
+            ("code", "Offer code"),
+            ("display_order", "Order"),
+            ("is_active", "Show"),
+        ],
+        "search_fields": ["name", "short_description", "code"],
+        "filter_fields": [("is_active", "Show", YES_NO), ("kind", "Type", Service.KINDS)],
+    },
+    "portfolio": {
+        "group": "Content",
+        "model": Project,
+        "sortable": "display_order",
+        "form": F.ProjectForm,
+        "label": "Portfolio",
+        "singular": "Project",
+        "icon": "layers",
+        "list_fields": [
+            ("title", "Project"),
+            ("kind", "Type"),
+            ("service", "Service"),
+            ("permission", "Permission"),
+            ("is_active", "Published"),
+        ],
+        "search_fields": ["title", "short_description"],
+        "filter_fields": [("is_active", "Published", YES_NO), ("kind", "Type", Project.KINDS)],
+        "fieldsets": [
+            ("Card", ["title", "slug", "kind", "service", "short_description", "image", "image_alt"]),
+            (
+                "Case details (empty ones are not shown)",
+                ["problem", "scope", "approach", "tools", "contribution", "output", "results", "limitations"],
+            ),
+            ("Link and date", ["link_label", "link_url", "completed_on"]),
+            ("Approval and publishing", ["reviewer", "permission", "is_active", "publish_at", "display_order"]),
+        ],
     },
     "courses": {
         "group": "Content",
@@ -348,21 +387,29 @@ RESOURCES = {
         "group": "Inbox",
         "model": ContactMessage,
         "form": F.ContactMessageForm,
-        "label": "Messages",
-        "singular": "Message",
+        "label": "Enquiries",
+        "singular": "Enquiry",
         "icon": "mail",
         "can_add": False,
         "no_history": True,
         "list_fields": [
+            ("reference", "Reference"),
             ("name", "Name"),
-            ("email", "Email"),
-            ("phone", "Phone"),
-            ("interest", "Interested in"),
+            ("wants", "Wants"),
+            ("status", "Status"),
+            ("owner", "Owner"),
+            ("due", "Due"),
             ("is_read", "Read"),
             ("created_at", "Received"),
         ],
-        "search_fields": ["name", "email", "message", "phone", "interest"],
-        "filter_fields": [("is_read", "Read", YES_NO)],
+        "search_fields": ["reference", "name", "organisation", "email", "message", "phone", "interest", "services"],
+        "filter_fields": [("status", "Status", ContactMessage.STATUSES), ("is_read", "Read", YES_NO)],
+        "fieldsets": [
+            ("Follow-up", ["status", "owner", "next_action", "due_date", "internal_notes", "is_read"]),
+            ("Contact", ["name", "organisation", "email", "phone", "reply_by"]),
+            ("Enquiry", ["services", "engagement", "interest", "message", "timing", "budget"]),
+            ("Where it came from", ["page", "source"]),
+        ],
     },
 }
 
@@ -442,6 +489,14 @@ def format_cell(obj, field_name):
         return {"type": "text", "value": "—" if obj.is_draft else obj.get_absolute_url()}
     if field_name == "section_count":
         return {"type": "text", "value": obj.sections.count()}
+    if field_name == "wants":
+        return {
+            "type": "text",
+            "value": " · ".join(x for x in (obj.services, obj.engagement, obj.interest) if x) or "—",
+        }
+    if field_name == "due":
+        text = f"{obj.due_date:%b %d, %Y}" if obj.due_date else "—"
+        return {"type": "text", "value": f"{text} (overdue)" if obj.is_overdue else text}
     if field_name == "link_count":
         return {"type": "text", "value": obj.links.count()}
     display = getattr(obj, f"get_{field_name}_display", None)
@@ -530,7 +585,7 @@ def account_password(request):
 
 # Summary cards on the dashboard: what an editor acts on. Everything else has its count in the sidebar.
 DASHBOARD_CARDS = {
-    "messages": "Messages",
+    "messages": "Enquiries",
     "pages": "Pages",
     "blogs": "Blogs",
     "success-stories": "Stories",
@@ -1021,6 +1076,33 @@ def revision_to_draft(request, pk):
     )
     messages.success(request, "That version is now a draft. Check it, then publish it to make it live.")
     return _page_admin(draft.pk)
+
+
+EXPORT_FIELDS = (
+    "reference", "created_at", "status", "owner", "next_action", "due_date", "name", "organisation", "email", "phone",
+    "reply_by", "services", "engagement", "interest", "message", "timing", "budget", "source", "page", "internal_notes",
+)  # fmt: skip
+
+
+@staff_required
+def enquiries_export(request):
+    """Every enquiry as a spreadsheet (CSV) for the lead register."""
+    if is_demo(request.user):
+        raise Http404("Unknown resource")
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="enquiries-{timezone.localdate():%Y-%m-%d}.csv"'
+    response.write("\ufeff")  # so Excel reads accents correctly
+    writer = csv.writer(response)
+    writer.writerow(EXPORT_FIELDS)
+    for message in ContactMessage.objects.select_related("owner"):
+        row = []
+        for name in EXPORT_FIELDS:
+            value = getattr(message, name)
+            value = f"{timezone.localtime(value):%Y-%m-%d %H:%M}" if isinstance(value, datetime) else str(value or "")
+            # a cell starting with one of these would run as a formula in Excel
+            row.append("'" + value if value[:1] in "=+-@\t\r" and value else value)
+        writer.writerow(row)
+    return response
 
 
 @staff_required
