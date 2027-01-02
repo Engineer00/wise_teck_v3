@@ -1336,9 +1336,9 @@ ARTICLES = {
 # No photo = a dark placeholder.
 TEAM = [
     ("Salman Akbar", "Head of Earning and Business Development", ""),
-    ("Wasif Maqsood", "Head of AI Automation", "wasif-maqsood.jpg"),
+    ("Wasif Maqsood", "Head of AI", "wasif-maqsood.jpg"),
     ("Hamid Amin", "Head of E-Commerce & Digital Marketing", "hamid-amin.jpg"),
-    ("Muhammad Asif", "Head of Video Editing", "muhammad-asif.jpg"),
+    ("Muhammad Asif", "Head of Video Production", "muhammad-asif.jpg"),
 ]
 
 
