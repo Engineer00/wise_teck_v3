@@ -467,14 +467,14 @@
   .burger{display:none;background:none;border:0;font-size:var(--fs-quote-lg);color:var(--ink);cursor:pointer}
   .btn{display:inline-flex;align-items:center;gap:var(--sp-12);border-radius:var(--r-pill);font-weight:700;font-size:var(--fs-small);padding:var(--sp-12) var(--sp-24);transition:.25s;cursor:pointer;border:0;white-space:nowrap}
   .btn i{transition:transform .25s}
-  .btn:hover i{transform:translateX(4px)}
+  @media (hover:hover) and (pointer:fine){.btn:hover i{transform:translateX(4px)}}
   .btn-gold{background:linear-gradient(180deg,var(--p-gold-200) 0%,var(--p-gold-300) 38%,var(--p-gold-400) 62%,var(--p-gold-500) 100%);color:var(--p-ink-900);box-shadow:0 10px 22px -10px rgb(var(--p-gold-600-rgb) / 0.7),inset 0 1px 0 rgb(var(--p-white-rgb) / 0.65),inset 0 -1px 0 rgb(var(--p-gold-775-rgb) / 0.25)}
-  .btn-gold:hover{transform:translateY(-2px);box-shadow:0 16px 26px -10px rgb(var(--p-gold-500-rgb) / 0.8)}
+  @media (hover:hover) and (pointer:fine){.btn-gold:hover{transform:translateY(-2px);box-shadow:0 16px 26px -10px rgb(var(--p-gold-500-rgb) / 0.8)}}
   .btn-navy{background:linear-gradient(180deg,var(--p-navy-700) 0%,var(--p-navy-900) 100%);color:var(--p-white);box-shadow:0 12px 24px -12px rgb(var(--p-navy-900-rgb) / 0.8)}
   .btn-navy i{color:var(--gold-2)}
-  .btn-navy:hover{transform:translateY(-2px)}
+  @media (hover:hover) and (pointer:fine){.btn-navy:hover{transform:translateY(-2px)}}
   .btn-purple{background:linear-gradient(135deg,var(--p-violet-600) 0%,var(--p-violet-800) 100%);color:var(--p-white);box-shadow:0 12px 26px -10px rgb(var(--p-violet-500-2-rgb) / 0.7)}
-  .btn-purple:hover{transform:translateY(-2px)}
+  @media (hover:hover) and (pointer:fine){.btn-purple:hover{transform:translateY(-2px)}}
   .btn-ghost{background:none;color:var(--ink);padding-left:var(--sp-8)}
   .btn-ghost .play{width:38px;height:38px;border-radius:var(--r-round);border:2px solid var(--ink);display:grid;place-items:center;font-size:var(--fs-h4);background:rgb(var(--p-white-rgb) / 0.6)}
   /* the circled arrow points up and to the right. A second arrow follows behind it, so one glides in as the other
@@ -482,7 +482,10 @@
   .btn-ghost .play{overflow:hidden;transition:background-color .3s var(--ease),color .3s var(--ease)}
   .btn-ghost .play .fa-arrow-right{position:relative;transform:rotate(-45deg);animation:wt-arrow-fly 3.2s infinite;will-change:transform}
   .btn-ghost .play .fa-arrow-right::after{content:"\f061";position:absolute;top:0;right:2.4em}
-  .btn-ghost:is(:hover,:focus-visible) .play{background:var(--ink);color:var(--p-white)}
+  .btn-ghost:is(:focus-visible,:active) .play{background:var(--ink);color:var(--p-white)}
+  @media (hover:hover) and (pointer:fine){.btn-ghost:hover .play{background:var(--ink);color:var(--p-white)}}
+  /* touch: a tap presses the button in and lets go (hover would stay stuck on the last button tapped) */
+  .btn:active{transform:scale(.97)}
   @keyframes wt-arrow-fly{
     0%,55%{transform:rotate(-45deg) translateX(0);animation-timing-function:cubic-bezier(.65,0,.35,1)}
     100%{transform:rotate(-45deg) translateX(2.4em)}
@@ -870,7 +873,7 @@
   .band p{color:var(--p-violet-200);font-size:var(--fs-body);max-width:620px}
   .band .acts{display:flex;flex-direction:column;gap:var(--sp-16);position:relative;z-index:var(--z-1)}
   .btn-outline-light{background:rgb(var(--p-white-rgb) / 0.08);color:var(--p-white);border:1.5px solid rgb(var(--p-white-rgb) / 0.45)}
-  .btn-outline-light:hover{background:rgb(var(--p-white-rgb) / 0.16);transform:translateY(-2px)}
+  @media (hover:hover) and (pointer:fine){.btn-outline-light:hover{background:rgb(var(--p-white-rgb) / 0.16);transform:translateY(-2px)}}
   /* ---------- contact ---------- */
   .contact-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:var(--sp-40);align-items:start}
   .cinfo{display:grid;gap:var(--sp-16)}
@@ -1056,7 +1059,7 @@
   .v3 .m-sky{opacity:.45;height:120px}
   /* down-arrow buttons ("Learn More"): the arrow moves DOWN on hover (not sideways), with a gentle bounce */
   .v3 .btn .fa-arrow-down{transition:transform .25s ease}
-  .v3 .btn:hover .fa-arrow-down{transform:translateY(4px);animation:wtArrowDown 1s ease-in-out infinite}
+  @media (hover:hover) and (pointer:fine){.v3 .btn:hover .fa-arrow-down{transform:translateY(4px);animation:wtArrowDown 1s ease-in-out infinite}}
   @keyframes wtArrowDown{
     0%,100%{transform:translateY(1px)}
     50%{transform:translateY(5px)}
@@ -1409,14 +1412,14 @@
   body.v3 .ft-col:nth-child(4) a{white-space:nowrap}
   /* tokens moved to the :root block at the top */
   .btn-gold,body.v3 .btn-gold{background:var(--gold-metal-v);background-size:100% 100%}
-  .btn-gold:hover,body.v3 .btn-gold:hover{filter:brightness(1.05) saturate(1.05)}
+  @media (hover:hover) and (pointer:fine){.btn-gold:hover,body.v3 .btn-gold:hover{filter:brightness(1.05) saturate(1.05)}}
   .partner::before,.quote-card::before{background:var(--gold-metal)}
   .menu > a.active::after{background:var(--gold-metal)}
   .kicker::before,.kicker::after,.sec-head h2.lined::before,.sec-head h2.lined::after,.v3 .band .tag::before{background:var(--gold-metal)}
   .btn-gold,body.v3 .btn-gold{color:var(--p-ink-900);border:1px solid rgb(var(--p-gold-600-rgb) / 0.45);box-shadow:0 12px 24px -12px rgb(var(--p-gold-600-rgb) / 0.75),inset 0 1px 0 rgb(var(--p-gold-50-rgb) / 0.85),inset 0 -2px 0 rgb(var(--p-gold-775-rgb) / 0.25);text-shadow:0 1px 0 rgb(var(--p-gold-100-2-rgb) / 0.45);position:relative;overflow:hidden;isolation:isolate}
   .btn-gold::before{content:"";position:absolute;inset:1px 1px 50% 1px;border-radius:var(--r-pill) var(--r-pill) 40% 40% / var(--r-pill) var(--r-pill) var(--r-md) var(--r-md);background:linear-gradient(180deg,rgb(var(--p-white-rgb) / 0.75) 0%,rgb(var(--p-white-rgb) / 0.18) 100%);z-index:var(--z-below);pointer-events:none}
   .btn-gold::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:40%;transform:skewX(-22deg) translateX(0);background:linear-gradient(90deg,rgb(var(--p-white-rgb) / 0) 0%,rgb(var(--p-white-rgb) / 0.85) 50%,rgb(var(--p-white-rgb) / 0) 100%);pointer-events:none;animation:wt-gold-shine 4.5s ease-in-out infinite}
-  .btn-gold:hover::after{animation:wt-gold-shine-fast .75s ease-out}
+  @media (hover:hover) and (pointer:fine){.btn-gold:hover::after{animation:wt-gold-shine-fast .75s ease-out}}
   @keyframes wt-gold-shine{
     0%,70%{left:-60%}
     100%{left:130%}
@@ -1652,8 +1655,9 @@
       grid-auto-columns:minmax(var(--btn-w),1fr);gap:var(--sp-12)}
     .page-hero .ctas{margin-inline:auto}
     /* the outlined button (with its play / arrow icon) is the same 52px as every other button */
-    .ctas .btn-ghost{background:rgb(var(--p-white-rgb) / 0.7);box-shadow:inset 0 0 0 1.5px var(--p-ink-900);padding-block:var(--sp-12)}
-    .ctas .btn-ghost .play{width:28px;height:28px;font-size:var(--fs-xs)}
+    .ctas .btn-ghost{background:rgb(var(--p-white-rgb) / 0.7);box-shadow:inset 0 0 0 1.5px var(--p-ink-900);padding:var(--sp-12) var(--sp-24)}
+    /* the circled arrow sits after the words, like the arrow in the gold button */
+    .ctas .btn-ghost .play{order:1;width:28px;height:28px;font-size:var(--fs-xs)}
     .v3 .page-hero--center .hero-body{padding-bottom:calc(var(--sp-24) + var(--page-wave-reach-md))}
     .v3 .page-feature,.v3 .page-feature:has(.hero__visual){margin-top:calc(var(--page-wave-drop-md) - var(--sp-24))}
     .v3 .page-feature .hero-photo .frame{aspect-ratio:16/9}

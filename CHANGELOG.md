@@ -5,6 +5,7 @@ How to run, test and deploy the site: [README.md](README.md) and [DEPLOY.md](DEP
 
 ## 2 January 2027: launch check fixes
 
+- Phones and tablets: the circled arrow sits after "Explore Services"; buttons no longer keep their hover look after a tap.
 - Tablets: taller photo at the top of inner pages (16:9) and less empty space above it.
 - Plainer wording in ten places (migration 0027, changes only text that was not edited in the admin).
 - Project titles in Google name the service when it fits.
