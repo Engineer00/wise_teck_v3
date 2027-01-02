@@ -5,6 +5,8 @@ How to run, test and deploy the site: [README.md](README.md) and [DEPLOY.md](DEP
 
 ## 2 January 2027: launch check fixes
 
+- Top banners: a button worded for its page instead of a second "Request a Quote" (migration 0030).
+- About: a section on the Chief Executive, Prof. Hamda Tariq (0031), and two developers back in the team (0032); five or more people stand in rows of three.
 - Team: Wasif Maqsood is Head of AI, Muhammad Asif is Head of Video Production (migration 0029).
 - Menu: the gold line also marks the current page inside a group (the group and its link); a group that is only open has no line.
 - Phones and tablets: the circled arrow sits after "Explore Services"; buttons no longer keep their hover look after a tap.

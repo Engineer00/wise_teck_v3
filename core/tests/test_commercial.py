@@ -125,15 +125,24 @@ class OfferSwitchTest(CommercialCase):
         self.assertIn('value="staff-augmentation"', self.html("/contact/"))
         self.assertIn(STAFF, self.html("/sitemap.xml"))
 
-    def test_about_shows_the_four_team_members(self):
-        """Three photos; the member without one gets the dark placeholder. Nobody else is listed."""
+    def test_about_shows_the_chief_executive_and_the_team(self):
+        """Five photos; the member without one gets the dark placeholder. Nobody else is listed."""
         page = self.html("/about/")
         team = page[page.index('class="blocks team"') :]
         team = team[: team.index("</section>")]
-        for name in ("Wasif Maqsood", "Hamid Amin", "Muhammad Asif", "Salman Akbar"):
+        for name in (
+            "Salman Akbar",
+            "Wasif Maqsood",
+            "Hamid Amin",
+            "Muhammad Asif",
+            "Hamza Arif",
+            "Muhammad Abdul Rehman",
+        ):
             self.assertIn(f"<h3>{name}</h3>", team)
-        self.assertEqual(team.count("<article"), 4)
-        self.assertEqual(team.count("<img"), 3)
+        self.assertEqual(team.count("<article"), 6)
+        self.assertEqual(team.count("<img"), 5)
+        self.assertIn("Led by", page)
+        self.assertIn("hamda-tariq", page)
         self.assertEqual(team.count("fa-user"), 1)
 
     def test_switching_off_a_service_removes_its_page_links_and_option(self):

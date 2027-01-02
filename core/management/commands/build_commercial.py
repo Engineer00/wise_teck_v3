@@ -84,10 +84,23 @@ def band(title, text, label="Request a Quote", url=QUOTE):
     )
 
 
+# The top banner's button, worded for its page: the header already says "Request a Quote"
+BANNER_BUTTONS = {
+    "Services": "Discuss Your Project",
+    "AI Automation": "Discuss an Automation",
+    "E-Commerce & Digital Marketing": "Discuss Your Store",
+    "Video Editing": "Discuss Your Video",
+    "Mobile Application Development": "Plan My App",
+    "Website Development": "Plan My Website",
+    "Engagement Models": "Ask Which Model Fits",
+    "Portfolio": "Start a Similar Project",
+}
+
+
 def hero(name, title, highlight, text, image, alt, parent=(), **fields):
     crumbs = "\n".join(["Home | /", *parent, name])
     base = {
-        "button_label": "Request a Quote",
+        "button_label": BANNER_BUTTONS.get(name, "Request a Quote"),
         "button_url": QUOTE,
         "visual": "photo",
         "image": photo(image) if image else "",
@@ -153,7 +166,7 @@ def service_page(
 
 HOME_HERO = {
     "eyebrow": "WISE TECK · LAHORE, PAKISTAN",
-    "button_label": "Request a Quote",
+    "button_label": "Tell Us What You Need",
     "button_url": QUOTE,
     "button2_label": "Explore Services",
     "button2_url": "/services/",
@@ -776,7 +789,7 @@ PAGES = {
                 "approve the price before we start.",
                 "392e716c3ec21fa1",
                 "Team member at a laptop in a shared office",
-                button_url=quote(engagement="project"),
+                button_url=QUOTE,
                 button2_label="Monthly Support",
                 button2_url="#monthly",
                 button2_icon="fa-rotate",
@@ -1078,9 +1091,23 @@ PAGES = {
                 item_label="View service",
             ),
             S(
+                "split",
+                anchor="ceo",
+                eyebrow="Our Chief Executive",
+                title="Led by Prof. Hamda Tariq",
+                highlight="Prof. Hamda Tariq",
+                body="Prof. Hamda Tariq is the Chief Executive of Wise Teck. An educationist and co-founder of WISE "
+                "Education Society, she has worked since 1991 to help young people earn from practical skills.\n\n"
+                "She started the WISE Self-Earning Village so that students could earn while they study. Wise Teck is "
+                "part of that work: a team that delivers real digital projects for businesses.",
+                visual="photo",
+                image="seed/team/hamda-tariq.jpg",
+                image_alt="Prof. Hamda Tariq, Chief Executive of Wise Teck, at her desk",
+            ),
+            S(
                 "team",
                 title="Meet the Team",
-                subtitle="The people who lead the work at Wise Teck.",
+                subtitle="The people behind the work at Wise Teck.",
             ),
             band("Tell Us About Your Business", "What do you sell, and what is holding it back online?"),
         ],
@@ -1339,6 +1366,8 @@ TEAM = [
     ("Wasif Maqsood", "Head of AI", "wasif-maqsood.jpg"),
     ("Hamid Amin", "Head of E-Commerce & Digital Marketing", "hamid-amin.jpg"),
     ("Muhammad Asif", "Head of Video Production", "muhammad-asif.jpg"),
+    ("Hamza Arif", "Developer", "hamza_junior_developer.jpeg"),
+    ("Muhammad Abdul Rehman", "Developer", "abdul-rehman-gujjar.jpg"),
 ]
 
 

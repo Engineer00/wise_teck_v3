@@ -2017,8 +2017,12 @@
 
   /* team: portrait cards, four / two / two a row; a dark panel stands in for a missing photo */
   .blocks.team{grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* five or more people: rows of three, so no row is left half empty */
+  @media (min-width:1024px){.blocks.team:has(> :nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}}
   .team .blockc .ph{aspect-ratio:4/5;display:grid;place-items:center;background:var(--navy)}
   .team .blockc .ph img{object-position:50% 20%}
+  /* the Chief Executive: a tall photo, so it is cropped at the bottom and never at the head */
+  #ceo .media img{object-position:50% 0}
   .team .blockc .ph > i{color:rgb(var(--p-white-rgb) / .35);font-size:var(--fs-90)}
   @media (max-width:1023px){.blocks.team{grid-template-columns:repeat(2,minmax(0,1fr))}.team .blockc .ph{aspect-ratio:1}}
   @media (max-width:639px){.team .blockc .ph{aspect-ratio:4/5}.team .blockc .bd{padding:var(--sp-16)}.team .blockc h3{font-size:var(--fs-h4)}}
