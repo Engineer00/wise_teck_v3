@@ -355,7 +355,7 @@ RESOURCES = {
         "search_fields": ["title", "short_description"],
         "filter_fields": [("is_active", "Published", YES_NO), ("kind", "Type", Project.KINDS)],
         "fieldsets": [
-            ("Card", ["title", "slug", "kind", "service", "short_description", "image", "image_alt"]),
+            ("Card", ["title", "slug", "kind", "service", "tab", "short_description", "image", "image_alt"]),
             (
                 "Case details (empty ones are not shown)",
                 ["problem", "scope", "approach", "tools", "contribution", "output", "results", "limitations"],
@@ -918,7 +918,15 @@ def _who(request):
     return request.user if request.user.is_authenticated else None
 
 
+def _page_back(request):
+    """The page an Edit button was pressed on (?back=/about/#edit-12), if it is on this site."""
+    back = request.GET.get("back", "")
+    same_site = url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()})
+    return back if same_site and back.startswith("/") else ""
+
+
 def _save(request, resource, meta, obj=None):
+    request.page_back = _page_back(request)
     form = meta["form"](
         request.POST or None,
         request.FILES or None,
@@ -945,6 +953,8 @@ def _save(request, resource, meta, obj=None):
                 fs["formset"].save()
             if tracker:
                 tracker.done()
+        if request.page_back and obj is not None:
+            return redirect(request.page_back)
         verb = "created" if obj is None else "updated"
         messages.success(request, f"{meta['singular']} {verb} successfully.")
         return redirect("adminpanel_change", resource=resource, pk=saved.pk)

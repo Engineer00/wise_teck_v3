@@ -56,7 +56,8 @@
     {% if site.copyright %}<p class="ft-copy">{{ site.copyright }}</p>{% endif %}
   </div>
 </footer>
-{% if uses_three %}<script src="{% static 'js/hero-three.js' %}?v={{ asset_v }}" defer></script>
+{% if site.phone %}<div class="quickbar"><a class="btn wa" href="https://wa.me/{{ site.phone|digits }}" target="_blank" rel="noopener" aria-label="WhatsApp {{ site.phone }}"><i class="fa-brands fa-whatsapp"></i></a><a class="btn btn-gold" href="{{ site.apply_url }}">{{ site.apply_label }} <i class="fa-solid fa-arrow-right"></i></a></div>
+{% endif %}{% if uses_three %}<script src="{% static 'js/hero-three.js' %}?v={{ asset_v }}" defer></script>
 {% endif %}<script src="{% static 'js/wt-waves.js' %}?v={{ asset_v }}" defer></script>
 <script src="{% static 'js/wt.js' %}?v={{ asset_v }}"></script>
 </body>

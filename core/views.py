@@ -23,7 +23,9 @@ from .models import (
     BlogPost,
     ContactMessage,
     Detail,
+    FooterLink,
     Item,
+    NavItem,
     Page,
     Project,
     Revision,
@@ -135,10 +137,18 @@ def _paginate(request, sections):
             continue
         rows = s.feed_queryset()
         if s.layout == "projects":
-            s.filters = list(Service.objects.filter(projects__in=rows).distinct())
+            tabs = {}
+            for p in rows.select_related("service"):
+                if p.tab_code:
+                    place = (bool(p.tab), p.service.display_order if p.service else 0, p.tab_name)
+                    tab = tabs.setdefault(p.tab_code, {"name": p.tab_name, "shown": 0, "place": place})
+                    tab["shown"] += 1
+            s.filters = sorted(({"code": code, **tab} for code, tab in tabs.items()), key=lambda t: t["place"])
+            s.filter_total = rows.count()
             s.filter_on = request.GET.get("service", "")
             if s.filter_on:
-                rows = rows.filter(service__code=s.filter_on)
+                in_tab = [p.pk for p in rows.select_related("service") if p.tab_code == s.filter_on]
+                rows = rows.filter(pk__in=in_tab) if in_tab else rows.filter(service__code=s.filter_on)
         paginator = Paginator(rows, s.per_page)
         if raw is None:
             s.page_obj = paginator.page(1)
@@ -276,13 +286,25 @@ def project_detail(request, slug):
     parent, label, cta = _list_page("portfolio")
     grid = parent.sections.filter(layout="projects", is_active=True).first() if parent else None
     labels = (grid or Section(layout="projects")).project_labels
+    others = Project.objects.live().exclude(pk=project.pk).select_related("service")
+    same = [p for p in others if p.service_id == project.service_id]
+    more = (same + [p for p in others if p.service_id != project.service_id])[:3]
     return render(
         request,
         "detail.html",
         {
             "kind": "project",
             "obj": project,
-            "facts": [(name, text) for name, text in zip(labels, project.facts, strict=True) if text.strip()],
+            "facts": [
+                (name, text)
+                for name, text in zip(labels, project.facts, strict=True)
+                if text.strip() and text != project.tools
+            ],
+            "tools": [t.strip() for t in project.tools.split(",") if t.strip()],
+            "tools_label": labels[3],
+            "quote_url": f"/contact/?service={project.service.code}#quote" if project.service else "/contact/#quote",
+            "more": more,
+            "more_title": _more_title(parent, "projects") or "More Projects",
             "parent": parent,
             "parent_label": label or "Portfolio",
             "cta": cta,
@@ -478,6 +500,13 @@ def llms_txt(request):
         if not hidden.url(p.get_absolute_url())
     ]
     offers = Service.objects.filter(is_active=True).exclude(code="")
+    if offers:  # the commercial site: only what its menus lead to, not the education pages that keep their address
+        linked = {
+            "/",
+            *NavItem.objects.values_list("url", flat=True),
+            *FooterLink.objects.values_list("url", flat=True),
+        }
+        pages = [p for p in pages if p.get_absolute_url() in linked]
     out = [f"# {site.seo_name}", ""]
     if site.meta_description:
         out += [f"> {' '.join(site.meta_description.split())}", ""]
@@ -487,7 +516,15 @@ def llms_txt(request):
     posts = list(BlogPost.objects.live())
     if posts:
         out += ["", "## Blog", ""] + [line(b.title, b.get_absolute_url(), b.short_description) for b in posts]
-    stories = list(SuccessStory.objects.live().exclude(description=""))
+    projects = [] if hidden.url("/portfolio/") else list(Project.objects.live())
+    if projects:
+        out += ["", "## Portfolio", ""]
+        out += [line(x.title, x.get_absolute_url(), x.short_description) for x in projects]
+    facts = [("Location", site.address), ("Phone and WhatsApp", site.phone), ("Email", site.email)]
+    if offers:
+        out += ["", "## Contact", ""] + [f"- {k}: {' '.join(v.split())}" for k, v in facts if v]
+        out += [line(site.apply_label, site.apply_url, "")]
+    stories = [] if offers else list(SuccessStory.objects.live().exclude(description=""))
     if stories:
         out += ["", "## Success stories", ""]
         out += [line(st.client_name, st.get_absolute_url(), st.short_description) for st in stories]

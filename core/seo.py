@@ -87,8 +87,9 @@ def organization(site, base):
     same = [u for _, u, _, _ in site.socials if u.startswith("http")]
     if same:
         org["sameAs"] = same
-    if site.registration:
-        org["description"] = site.registration
+    about = site.registration or (site.meta_description if site.org_type == "Organization" else "")
+    if about:
+        org["description"] = about
     return org
 
 
@@ -151,6 +152,8 @@ def service(site, base, offer, canonical):
         "url": canonical,
         "provider": {"@type": site.org_type, "@id": base + "/#organization", "name": site.seo_name, "url": base + "/"},
     }
+    if site.org_type == "Organization":  # the commercial site: clients in Pakistan and, remotely, anywhere else
+        data["areaServed"] = [{"@type": "Country", "name": "Pakistan"}, "Worldwide"]
     if offer.short_description:
         data["description"] = offer.short_description
     return data

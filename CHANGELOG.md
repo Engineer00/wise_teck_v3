@@ -3,6 +3,23 @@
 The record of work on the Wise-Teck website: what changed, why, and where things stand. Newest first.
 How to run, test and deploy the site: [README.md](README.md) and [DEPLOY.md](DEPLOY.md).
 
+## 2 January 2027: customer wording, portfolio and phone view (not live yet)
+
+- Every page rewritten for customers in Pakistan and abroad; each service page has its own deliverables and questions.
+- Staff augmentation and the 20 / 40 / 80 hour packages are shown, without prices.
+- Mobile Application Development (`/services/mobile-app/`) and Website Development (`/services/website-development/`) are now two separate services (owner, 2 January 2027; specification V9 lists only the first).
+- Edit buttons: signed-in staff see one on every section, project and article; saving returns to the page.
+- Portfolio tabs, including Mobile Application Development and Website Development; a "See All Projects" button on the home and service pages.
+- Portfolio: 25 projects with service filters (`build_portfolio`), live products first; five use a drawn cover until there is a screenshot.
+- New quote form design; the dropdown no longer cuts its text.
+- Hero: side labels clear the 3D platform; the circled arrow points diagonally and moves in a smooth loop.
+- Phones: full-height photos, shorter cards, steps and filters, and a WhatsApp / Quote bar.
+- Search: new titles and descriptions, service area data, and an `llms.txt` with only the commercial pages.
+- Contact details: +92 321 1912662 (calls and WhatsApp) and wiseteck48@gmail.com.
+- About: "Meet the Team" with four members; a dark panel stands in until a photo is uploaded.
+- Service pages answer "Can we start with something small?" and staff augmentation answers "Who directs their work?" (specification V9 and the sales playbook).
+- Checks and open points: `AUDIT-SHEET.md`.
+
 ## Current status (23 November 2026)
 
 | | |

@@ -22,6 +22,14 @@
     els.forEach(function (el) { io.observe(el); });
   } else { els.forEach(showNow); }
 
+  /* ---- phones: the quick-contact bar appears once the buttons at the top are out of view ---- */
+  var bar = document.querySelector('.quickbar'), top = document.querySelector('main .ctas, .hero .ctas, .page-hero .ctas');
+  if (bar) {
+    if (top && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) { bar.classList.toggle('on', !es[es.length - 1].isIntersecting); }).observe(top);
+    } else { bar.classList.add('on'); }
+  }
+
   /* ---- mobile menu ---- */
   var burger = document.querySelector('.burger'), menu = document.getElementById('menu');
   if (burger && menu) {

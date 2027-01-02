@@ -22,6 +22,7 @@ from django.db import models
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.functional import cached_property
+from django.utils.text import slugify
 
 from . import theme
 
@@ -718,7 +719,7 @@ class Section(models.Model):
 
     @property
     def paginated(self):
-        if self.layout == "projects" and self.page.slug == "home":  # the home page shows a few, without page numbers
+        if self.layout == "projects" and self.page.slug != "portfolio":  # other pages show a few, without page numbers
             return False
         return self.layout in self.PAGINATED
 
@@ -738,7 +739,29 @@ class Section(models.Model):
         }.get(self.layout)
         if not model:
             return None
-        return model.objects.live() if hasattr(model.objects, "live") else model.objects.filter(is_active=True)
+        rows = model.objects.live() if hasattr(model.objects, "live") else model.objects.filter(is_active=True)
+        if self.layout == "projects":
+            rows = rows.select_related("service")
+            own = Service.objects.exclude(code="").filter(link_url=self.page.get_absolute_url()).first()
+            if own:  # on a service's page: only that service's projects
+                rows = rows.filter(service=own)
+        return rows
+
+    # Admin list behind each section that shows records: layout -> (admin address, label)
+    FEED_ADMIN = {
+        "home_stories": ("success-stories", "stories"),
+        "story_grid": ("success-stories", "stories"),
+        "blog_list": ("blogs", "articles"),
+        "team": ("team", "team"),
+        "services_feed": ("services", "services"),
+        "offers": ("services", "services"),
+        "courses": ("courses", "courses"),
+        "projects": ("portfolio", "projects"),
+    }
+
+    @property
+    def feed_admin(self):
+        return self.FEED_ADMIN.get(self.layout, ("", ""))
 
     @property
     def feed(self):
@@ -979,7 +1002,6 @@ class ContactMessage(models.Model):
 
 # ---------------------------------------------------------------------------------------------- content feeds
 def unique_slug(obj, text):
-    from django.utils.text import slugify
 
     base = slugify(text)[:200] or "item"
     slug, n = base, 1
@@ -1129,6 +1151,9 @@ class Service(models.Model):
         help_text="Short code used in quote links, e.g. ai-automation in /contact/?service=ai-automation#quote. "
         "With a code, switching Show off hides this offer everywhere, including its page.",
     )
+    form_name = models.CharField(
+        "Name in the quote form", max_length=120, blank=True, help_text="Leave empty to use the service name."
+    )
     short_description = models.CharField(max_length=512, blank=True)
     image = models.ImageField("Photo", upload_to="services/", blank=True)
     icon_file = models.FileField(
@@ -1158,12 +1183,23 @@ class Service(models.Model):
 class Project(models.Model):
     """Portfolio: reviewed client work and demonstrations. /portfolio/ stays hidden until one is published."""
 
-    KINDS = [("client", "Client work"), ("demo", "Demonstration"), ("training", "Training project")]
+    KINDS = [
+        ("client", "Client work"),
+        ("demo", "Demonstration"),
+        ("product", "Live product"),
+        ("training", "Training project"),
+    ]
 
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, unique=True, blank=True, help_text="Filled in automatically if left empty.")
     kind = models.CharField("Project type", max_length=12, choices=KINDS, default="demo")
     service = models.ForeignKey(Service, null=True, blank=True, on_delete=models.SET_NULL, related_name="projects")
+    tab = models.CharField(
+        "Portfolio tab",
+        max_length=60,
+        blank=True,
+        help_text="The tab this project sits under on the portfolio page. Leave empty to use the service name.",
+    )
     short_description = models.CharField(max_length=300, blank=True, help_text="Shown on the card and in search.")
     image = models.ImageField(upload_to="projects/", blank=True)
     image_alt = models.CharField("Photo description", max_length=200, blank=True)
@@ -1205,6 +1241,14 @@ class Project(models.Model):
     def clean(self):
         if self.is_active and not (self.permission and self.reviewer.strip()):
             raise ValidationError("Before publishing, name the reviewer and confirm the permission to publish.")
+
+    @property
+    def tab_name(self):
+        return self.tab or (self.service.name if self.service else "")
+
+    @property
+    def tab_code(self):
+        return slugify(self.tab) if self.tab else (self.service.code if self.service else "")
 
     @property
     def img(self):

@@ -24,6 +24,12 @@ _BOLD = re.compile(r"\*\*(.+?)\*\*", re.S)
 _LINK = re.compile(r"\[([^\]\[]+)\]\(((?:/|#|https://|mailto:|tel:)[^\s()]*)\)")
 
 
+@register.filter
+def digits(text):
+    """+92 300 123 -> 92300123, the form wa.me links need."""
+    return re.sub(r"\D", "", text or "")
+
+
 def _rich(text):
     text = _LINK.sub(r'<a href="\2">\1</a>', escape(text or ""))
     return _BOLD.sub(r"<b>\1</b>", text)

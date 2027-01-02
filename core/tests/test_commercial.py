@@ -41,6 +41,7 @@ class CommercialCase(TestCase):
         call_command("seed_content", no_download=True, stdout=StringIO(), stderr=StringIO())
         call_command("build_commercial", yes=True, stdout=StringIO())
         cls.staff_offer = Service.objects.get(code="staff-augmentation")
+        Service.objects.filter(pk=cls.staff_offer.pk).update(is_active=False)  # most tests check the switched-off site
 
     def setUp(self):
         cache.clear()
@@ -60,7 +61,7 @@ class CommercialCase(TestCase):
 
 class PagesTest(CommercialCase):
     def test_every_core_page_opens_except_the_two_waiting_for_approval(self):
-        self.assertEqual(len(CORE), 13)
+        self.assertEqual(len(CORE), 14)
         for url in CORE:
             expected = 404 if url in HIDDEN_AT_FIRST else 200
             self.assertEqual(self.client.get(url).status_code, expected, url)
@@ -103,6 +104,11 @@ class PagesTest(CommercialCase):
 
 
 class OfferSwitchTest(CommercialCase):
+    def test_staffing_and_monthly_packages_are_on_after_a_build(self):
+        call_command("build_commercial", yes=True, stdout=StringIO())
+        self.assertEqual(self.client.get(STAFF).status_code, 200)
+        self.assertIn("Starter / 20 h", self.html("/engagement-models/"))
+
     def test_hidden_offer_is_mentioned_nowhere(self):
         for url in CORE:
             if url not in HIDDEN_AT_FIRST:
@@ -113,11 +119,22 @@ class OfferSwitchTest(CommercialCase):
         self.staff_on()
         self.assertEqual(self.client.get(STAFF).status_code, 200)
         home = self.html("/")
-        self.assertIn("Flexible technical teams.", home)
+        self.assertIn("staff-augmentation", home)
         self.assertEqual(home.count("<h1"), 1)
         self.assertIn(f'href="{STAFF}"', home)
         self.assertIn('value="staff-augmentation"', self.html("/contact/"))
         self.assertIn(STAFF, self.html("/sitemap.xml"))
+
+    def test_about_shows_the_four_team_members(self):
+        """Three photos; the member without one gets the dark placeholder. Nobody else is listed."""
+        page = self.html("/about/")
+        team = page[page.index('class="blocks team"') :]
+        team = team[: team.index("</section>")]
+        for name in ("Wasif Maqsood", "Hamid Amin", "Muhammad Asif", "Salman Akbar"):
+            self.assertIn(f"<h3>{name}</h3>", team)
+        self.assertEqual(team.count("<article"), 4)
+        self.assertEqual(team.count("<img"), 3)
+        self.assertEqual(team.count("fa-user"), 1)
 
     def test_switching_off_a_service_removes_its_page_links_and_option(self):
         Service.objects.filter(code="video-editing").update(is_active=False)
@@ -143,18 +160,52 @@ class PortfolioTest(CommercialCase):
         self.assertIn('href="/portfolio/"', self.html("/"))
         self.assertIn(project.title, self.html("/"))
         page = self.html(project.get_absolute_url())
-        self.assertIn("<h2>Problem</h2>", page)
+        self.assertIn("<h2>The Problem</h2>", page)
         self.assertNotIn("<h2>Results</h2>", page)
         self.assertNotIn(project.reviewer + "<", page)
         self.assertIn(project.get_absolute_url(), self.html("/sitemap.xml"))
 
     def test_filter(self):
         self.project()
-        self.project(title="Booking demo", service=Service.objects.get(code="web-mobile"))
-        page = self.html("/portfolio/?service=web-mobile")
+        self.project(title="Booking demo", service=Service.objects.get(code="mobile-app"))
+        page = self.html("/portfolio/?service=mobile-app")
         self.assertIn("Booking demo", page)
         self.assertNotIn("Sample catalogue", page)
         self.assertIn('<link rel="canonical" href="http://testserver/portfolio/"', page)
+
+    def test_tabs(self):
+        """A project with its own tab leaves its service's tab; the home page links to the full list."""
+        call_command("build_portfolio", stdout=StringIO())
+        page = self.html("/portfolio/?service=mobile-app")
+        self.assertEqual(page.count('<article class="blockc work'), 2)
+        self.assertIn("Book a Service and Watch It Arrive", page)
+        page = self.html("/portfolio/?service=video-editing")
+        self.assertEqual(page.count('<article class="blockc work'), 8)
+        self.assertIn('href="/portfolio/#work"', self.html("/"))
+
+    def test_ready_made_portfolio(self):
+        for _ in range(2):  # the second run adds nothing and keeps edits
+            call_command("build_portfolio", stdout=StringIO())
+            Project.objects.filter(slug="editing-showreel").update(title="Our Showreel")
+        self.assertEqual(Project.objects.live().count(), 25)
+        page = self.html("/portfolio/")
+        self.assertIn("Our Showreel", page)
+        for draft in Project.objects.filter(is_active=False):
+            self.assertNotIn(draft.title, page)
+            self.assertEqual(self.client.get(draft.get_absolute_url()).status_code, 404)
+        for project in Project.objects.live():
+            project.full_clean()
+            detail = self.html(project.get_absolute_url())
+            if project.link_url:
+                self.assertIn(f'href="{project.link_url}"', detail)
+            quote = f"/contact/?service={project.service.code}#quote" if project.service else "/contact/#quote"
+            self.assertIn(quote, detail)
+
+    def test_service_page_shows_only_its_own_projects(self):
+        self.assertNotIn("Related Work", self.html("/services/e-commerce/"))
+        self.project()
+        self.assertIn("Sample catalogue", self.html("/services/e-commerce/"))
+        self.assertNotIn("Sample catalogue", self.html("/services/mobile-app/"))
 
     def test_needs_reviewer_and_permission(self):
         with self.assertRaises(ValidationError):
@@ -230,8 +281,8 @@ class QuoteFormTest(CommercialCase):
 class SearchTest(CommercialCase):
     def test_titles_and_descriptions_are_unique_and_fit(self):
         pages = Page.objects.filter(slug__in=PAGES)
-        self.assertEqual(len({p.title for p in pages}), 13)
-        self.assertEqual(len({p.meta_description for p in pages}), 13)
+        self.assertEqual(len({p.title for p in pages}), 14)
+        self.assertEqual(len({p.meta_description for p in pages}), 14)
         for p in pages:
             self.assertLessEqual(len(p.title), 60, p.title)
             self.assertLessEqual(len(p.meta_description), 160, p.slug)
@@ -240,7 +291,7 @@ class SearchTest(CommercialCase):
         home = graph(self.html("/"))
         self.assertEqual(home["Organization"]["name"], "Wise Teck")
         self.assertNotIn("EducationalOrganization", home)
-        self.assertEqual(len(home["FAQPage"]["mainEntity"]), 4)
+        self.assertEqual(len(home["FAQPage"]["mainEntity"]), 5)
         self.assertNotIn("](", json.dumps(home["FAQPage"]))
         service = graph(self.html("/services/ai-automation/"))
         self.assertEqual(service["Service"]["serviceType"], "AI Automation")

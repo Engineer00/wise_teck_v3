@@ -172,12 +172,12 @@ SLOTS = {
     "split": (1400, 1050, "Photo beside text (4:3 landscape)."),
     "weekend": (1400, 960, "Home · Weekend courses photo (landscape)."),
     "partner": (1440, 600, "Home · Corporate collaborations photo (wide)."),
-    "card": (800, 500, "Card photo (16:10): programs, earning blocks, team, blog cards."),
+    "card": (800, 500, "Card photo (16:10): programs, earning blocks, blog cards."),
     "tile": (800, 450, "Home · photo tile (16:9)."),
     "logo2": (400, 200, "Collaborator logo: a PNG with a transparent background."),
     "blog": (1920, 1080, "Blog photo: a 16:10 card on lists and a wide banner on the post (keep the subject centred)."),
     "story": (1000, 1000, "Square photo of the person: round on lists, centre of a wide banner on the story page."),
-    "team": (800, 500, "Team card photo (16:10, head and shoulders centred)."),
+    "team": (800, 1000, "Team card photo (4:5 portrait, head and shoulders centred)."),
     "icon": (112, 112, "Small icon: SVG is best; PNG with a transparent background also works."),
     "logo": (
         512,
@@ -221,4 +221,5 @@ DRAWN = {
     "tile": "(max-width:640px) 100vw, 240px",
     "logo2": "200px",
     "story": "110px",
+    "team": "(max-width:1024px) 50vw, 280px",
 }

@@ -316,12 +316,14 @@ GUIDE = {
         details="Shown as a small table under the comparison table.",
     ),
     "projects": _(
-        "Portfolio cards (from Content → Portfolio) with a service filter. Hidden until a project is published.",
+        "Portfolio cards (from Content → Portfolio) with a tab per kind of work. Hidden until a project is published.",
         {
             **HEAD,
             "feed_limit": "Projects per page (0 = 9)",
             "item_label": "Link text on each card",
-            "list_title": "Filter text for all services",
+            "list_title": "First tab (all projects)",
+            "button_label": "Button under the cards",
+            "button_url": "Button link",
             "list_items": "Headings on a project's page (8 lines: problem, scope, approach, tools, "
             "contribution, output, "
             "results, limitations)",

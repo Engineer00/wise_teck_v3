@@ -47,7 +47,7 @@ class QuoteForm(ContactForm):
     def __init__(self, *args, extra_engagements=(), **kwargs):
         super().__init__(*args, **kwargs)
         offers = Service.objects.filter(is_active=True).exclude(code="")
-        self.fields["services"].choices = [(o.code, o.name) for o in offers if o.kind == "service"]
+        self.fields["services"].choices = [(o.code, o.form_name or o.name) for o in offers if o.kind == "service"]
         self.fields["engagement"].choices = [(o.code, o.name) for o in offers if o.kind == "engagement"] + [
             (label, label) for label in extra_engagements
         ]

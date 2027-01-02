@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load wt %}
-{% block hero %}{% for s in sections %}{% if s.is_hero %}{% include "sections/"|add:s.layout|add:".html" %}{% endif %}{% endfor %}{% endblock %}
-{% block content %}{% for s in sections %}{% if not s.is_hero and not s.is_empty %}{% include "sections/"|add:s.layout|add:".html" %}{% if s.divider_after %}
+{% block hero %}{% for s in sections %}{% if s.is_hero %}{% include "sections/"|add:s.layout|add:".html" %}{% if can_edit %}{% include "partials/edit_button.html" with key=s.pk resource="sections" pk=s.pk name=s.title list=s.feed_admin.0 list_name=s.feed_admin.1 top=True %}{% endif %}{% endif %}{% endfor %}{% endblock %}
+{% block content %}{% for s in sections %}{% if not s.is_hero and not s.is_empty %}{% if can_edit %}{% include "partials/edit_button.html" with key=s.pk resource="sections" pk=s.pk name=s.title list=s.feed_admin.0 list_name=s.feed_admin.1 %}{% endif %}{% include "sections/"|add:s.layout|add:".html" %}{% if s.divider_after %}
 <div class="wave-div" aria-hidden="true">{% wave "wv-div-"|add:s.divider_after 130 "wv-div-art" %}</div>{% endif %}
 {% endif %}{% endfor %}{% endblock %}

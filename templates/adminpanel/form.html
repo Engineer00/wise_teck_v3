@@ -56,8 +56,8 @@
     {% endwith %}{% endfor %}
 
     <div class="ap-form-actions">
-      <button type="submit" class="ap-btn ap-btn-primary">{% if is_create %}Create{% else %}Save changes{% endif %}</button>
-      {% if not meta.singleton %}<a class="ap-btn" href="{% if back_url %}{{ back_url }}{% else %}{% url 'adminpanel_list' resource %}{% endif %}">Cancel</a>{% endif %}
+      <button type="submit" class="ap-btn ap-btn-primary">{% if is_create %}Create{% elif request.page_back %}Save and return to the page{% else %}Save changes{% endif %}</button>
+      {% if not meta.singleton %}<a class="ap-btn" href="{% if request.page_back %}{{ request.page_back }}{% elif back_url %}{{ back_url }}{% else %}{% url 'adminpanel_list' resource %}{% endif %}">Cancel</a>{% endif %}
       {% if not is_create and not meta.singleton %}
       <a class="ap-btn ap-btn-danger" href="{% url 'adminpanel_delete' resource object.pk %}">Delete</a>
       {% endif %}

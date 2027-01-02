@@ -1,5 +1,6 @@
 import time
 
+from django.conf import settings
 from django.db.models import Prefetch
 
 from . import theme
@@ -39,7 +40,16 @@ def site(request):
         "footer_columns": FooterColumn.objects.prefetch_related(Prefetch("links", queryset=links)),
         "programs": [p for p in Program.objects.filter(is_active=True) if not hidden.url(p.link_url)],
         "asset_v": ASSET_V,
+        "can_edit": can_edit(request),
     }
+
+
+def can_edit(request):
+    """Signed-in staff see an Edit button on every section. Visitors without a sign-in cookie are never looked up."""
+    if settings.SESSION_COOKIE_NAME not in request.COOKIES:
+        return False
+    user = getattr(request, "user", None)
+    return bool(user and user.is_authenticated and user.is_staff)
 
 
 class _Preview:

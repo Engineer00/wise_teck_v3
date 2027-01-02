@@ -23,6 +23,19 @@ class AdminPanelTest(SeededTestCase):
         r = Client().post("/admin/login/", {"username": "tester", "password": "pw-tester-123"})
         self.assertEqual(r.status_code, 302)
 
+    def test_edit_buttons_are_for_staff_only(self):
+        """Each section gets one Edit link for staff; saving returns to the page, and only ever to this site."""
+        self.assertNotIn("edit-at", Client().get("/about/").content.decode())
+        a = self.admin_client()
+        page = a.get("/about/").content.decode()
+        section = Section.objects.filter(page__slug="about", is_active=True).first()
+        self.assertIn(f"/admin/sections/{section.pk}/change/?back=%2Fabout%2F%23edit-{section.pk}", page)
+        url = f"/admin/sections/{section.pk}/change/?back="
+        self.assertContains(a.get(url + "%2Fabout%2F"), "Save and return to the page")
+        self.assertEqual(a.post(url + "%2Fabout%2F", section_post(section))["Location"], "/about/")
+        for bad in ("https://evil.example/", "//evil.example/", "javascript:alert(1)"):
+            self.assertIn("/admin/", a.post(url + bad, section_post(section))["Location"])
+
     def test_original_admin_address_redirects(self):
         r = Client().get("/adminpanel/login/?next=/admin/pages/")
         self.assertEqual(r["Location"], "/admin/login/?next=/admin/pages/")

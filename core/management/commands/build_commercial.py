@@ -1,12 +1,11 @@
 """Turn the site into Wise Teck's commercial website: WISETECK-01 "Website Content & Architecture", version 8
-(1 January 2027). Thirteen pages: home, services + four service pages, engagement models, staff augmentation,
+(1 January 2027). Fourteen pages: home, services + five service pages, engagement models, staff augmentation,
 portfolio, about, contact, privacy and insights.
 
 Kept from the specification's approval rules:
-  * Staff augmentation is switched off until management approves it: Content → Services → Staff Augmentation → Show.
-    Its page, menu link, cards, quote option and the staffing wording then appear by themselves.
-  * /portfolio/ stays hidden until the first reviewed project is published (Content → Portfolio).
-  * The 20 / 40 / 80 hour packages are entered but hidden (Engagement Models → "Monthly packages").
+  * Staff augmentation and the 20 / 40 / 80 hour packages are shown (owner's decision, 2 January 2027). One switch hides
+    staffing everywhere: Content → Services → Staff Augmentation → Show.
+  * /portfolio/ stays hidden until a reviewed project is published (Content → Portfolio, or `build_portfolio`).
   * No prices, client names, ratings, guarantees or unverified figures.
 
 Old pages with a commercial equivalent are hidden and redirect to it. The education pages keep their addresses, out
@@ -32,12 +31,16 @@ from core.models import (
     Section,
     Service,
     SiteSettings,
+    TeamMember,
 )
 
 QUOTE = "/contact/#quote"
 REASON = "Before the commercial website (V8)"
-AI, SHOP, VIDEO, WEB = (f"/services/{s}/" for s in ("ai-automation", "e-commerce", "video-editing", "web-mobile"))
+AI, SHOP, VIDEO, MOBILE, SITES = (
+    f"/services/{s}/" for s in ("ai-automation", "e-commerce", "video-editing", "mobile-app", "website-development")
+)
 MONTHLY = "/engagement-models/#monthly"
+ALL_WORK = {"button_label": "See All Projects", "button_url": "/portfolio/#work"}
 
 
 def photo(name):
@@ -84,7 +87,6 @@ def band(title, text, label="Request a Quote", url=QUOTE):
 def hero(name, title, highlight, text, image, alt, parent=(), **fields):
     crumbs = "\n".join(["Home | /", *parent, name])
     base = {
-        "eyebrow": name.upper(),
         "button_label": "Request a Quote",
         "button_url": QUOTE,
         "visual": "photo",
@@ -94,7 +96,10 @@ def hero(name, title, highlight, text, image, alt, parent=(), **fields):
     return S("page_hero", title=title, highlight=highlight, subtitle=text, crumbs=crumbs, **{**base, **fields})
 
 
-def service_page(code, name, title, highlight, lead, image, alt, outcomes, brief, flow, deliver, questions, note=""):
+def service_page(
+    code, name, title, highlight, lead, image, alt, outcomes, brief, flow, deliver, gets, questions, ask, note=""
+):
+    """One service page. `gets`: what the client receives; `ask`: heading and text of the closing band."""
     url = quote(code, "project")
     return [
         hero(
@@ -113,36 +118,36 @@ def service_page(code, name, title, highlight, lead, image, alt, outcomes, brief
         S(
             "cards",
             cards(*outcomes),
-            title="Services and Outcomes",
+            title="What We Can Do for You",
             lined=True,
             columns=2,
             divider_after="a",
             note=note,
         ),
+        S("projects", title="Related Work", lined=True, item_label="View project", feed_limit=3, **ALL_WORK),
         S(
             "steps",
             [I(t, icon=i, text=x) for i, t, x in flow],
-            title="How We Deliver",
+            title="How It Works",
             lined=True,
             item_label="Step",
-            note=f"**Typical brief:** {brief}",
+            note=f"**A typical request:** {brief}",
             divider_after="b",
         ),
         S(
             "split",
-            eyebrow="Deliverables and Engagement",
-            title="What You Receive",
+            eyebrow="What You Receive",
+            title="Finished Work You Can Use",
             body=deliver,
-            button_label="Compare Engagement Models",
+            button_label="Compare Ways to Work",
             button_url="/engagement-models/",
             button_style="purple",
             visual="checklist",
-            list_title="Agreed before work starts",
-            list_items="Scope and deliverables\nIncluded revisions\nResponsible contact\nPrice and third-party costs\n"
-            "Review and handover",
+            list_title="In your hands at the end",
+            list_items="\n".join(gets),
         ),
         faq(*questions, divider_after="a"),
-        band("Discuss Your Requirements", "Tell us the result you need. We assess scope before quoting.", url=url),
+        band(*ask, url=url),
     ]
 
 
@@ -157,43 +162,35 @@ HOME_HERO = {
 HERO_TAGS = [
     I("AI Automation", icon="fa-robot", group="tags", link_url=AI),
     I("E-Commerce &|Digital Marketing", icon="fa-cart-shopping", group="tags", link_url=SHOP),
-    I("Web & Mobile|Development", icon="fa-laptop-code", group="tags", link_url=WEB),
+    I("Mobile App|Development", icon="fa-mobile-screen-button", group="tags", link_url=MOBILE),
     I("Video Editing", icon="fa-film", group="tags", link_url=VIDEO),
 ]
 
 PAGES = {
     "home": (
-        "Wise Teck | Digital Services for Businesses",
-        "AI automation, e-commerce, video editing and web & mobile development. Request a project quote or discuss "
-        "ongoing technical support.",
+        "Websites, Apps, AI, E-Commerce & Video Editing | Wise Teck",
+        "Wise Teck in Lahore builds websites, mobile apps, online stores, AI automation and videos for businesses in Pakistan "
+        "and worldwide. Request a quote.",
         [
             S(
                 "home_hero",
                 HERO_TAGS,
-                show_when="staff-augmentation",
-                title="Digital services. Flexible technical teams.",
-                highlight="Flexible technical teams.",
-                subtitle="Wise Teck helps businesses and agencies in Lahore, Pakistan and remotely with digital projects "
-                "and ongoing support: stores, automation, videos, websites and apps.",
-                **HOME_HERO,
-            ),
-            S(
-                "home_hero",
-                HERO_TAGS,
-                show_when="!staff-augmentation",
-                title="Digital services for businesses",
-                highlight="for businesses",
-                subtitle="Wise Teck helps businesses and agencies in Lahore, Pakistan and remotely with digital projects "
-                "and ongoing support: stores, automation, videos, websites and apps.",
+                title="Websites, apps, stores, videos and AI. One team.",
+                highlight="One team.",
+                subtitle="Tell us what is slowing your business down online. From Lahore, we build it, fix it or run it "
+                "every month for businesses in Pakistan and worldwide.",
                 **HOME_HERO,
             ),
             S(
                 "offers",
                 anchor="services",
+                item_group="service",
+                columns=3,
                 motif="services",
-                title="What We Can Help With",
+                title="What Do You Need Done?",
                 lined=True,
-                subtitle="Four service areas, delivered as a defined project or as ongoing support.",
+                subtitle="Pick one service or combine them: we can build your store, edit its product videos and automate "
+                "the follow-up.",
                 item_label="View service",
                 divider_after="a",
             ),
@@ -201,11 +198,12 @@ PAGES = {
                 "home_about",
                 anchor="who-we-serve",
                 eyebrow="Who We Serve",
-                title="Built Around What Your Business Needs",
-                highlight="Your Business",
-                body="We work with businesses, startups, online retailers, agencies, creators and institutions.\n\n"
-                "Start with a specific result or a recurring task. We assess the scope and our availability before "
-                "preparing a quotation.",
+                title="For Owners With More Work Than Hours",
+                highlight="More Work Than Hours",
+                body="Orders to answer. Listings to fix. A website that no longer matches the business. Most of our "
+                "services start with a list like that.\n\n"
+                "We work with shops, startups, agencies, creators and institutions. Bring one problem or a whole "
+                "backlog, and we will tell you plainly what we can take on.",
                 button_label="About Wise Teck",
                 button_url="/about/",
                 button_style="purple",
@@ -223,13 +221,13 @@ PAGES = {
                 anchor="engagement",
                 motif="eco",
                 eyebrow="Engagement Models",
-                title="Choose How to Work With Us",
-                highlight="Work With Us",
+                title="Buy a Result or Regular Help",
+                highlight="Regular Help",
                 center_small="Wise",
                 center_big="Teck",
                 center_url="/engagement-models/",
                 list_title="Agreed before work starts",
-                body="Choose the arrangement that fits your work, budget and team.",
+                body="One project with a clear finish, or support that continues every month. You can start small and change later.",
                 list_items="Deliverables and responsibilities\nPrice and billing\nReview and handover",
                 button_label="Compare engagement models",
                 button_url="/engagement-models/",
@@ -237,33 +235,38 @@ PAGES = {
             ),
             S(
                 "projects",
-                title="Selected Work",
+                title="Try Our Work Before You Ask",
                 lined=True,
-                subtitle="Reviewed projects and demonstrations.",
+                subtitle="Open a demo, click through it and picture your own business in its place.",
                 item_label="View project",
                 feed_limit=3,
+                **ALL_WORK,
             ),
             S(
                 "cards",
                 cards(
                     (
                         "fa-file-signature",
-                        "Agreed Scope",
-                        "Deliverables, responsibilities and price are written down first.",
+                        "You Know the Price First",
+                        "The work, the price and who does what are in writing before we begin.",
                     ),
                     (
                         "fa-user-check",
-                        "A Responsible Contact",
-                        "A Project Manager coordinates the work and your questions.",
+                        "One Person to Call",
+                        "A Project Manager answers your questions and keeps the work moving.",
                     ),
-                    ("fa-clipboard-check", "Quality Reviews", "Work is checked against the agreed criteria."),
+                    (
+                        "fa-clipboard-check",
+                        "Checked Before You See It",
+                        "We review each delivery against the list you approved.",
+                    ),
                     (
                         "fa-box-archive",
-                        "Documented Handover",
-                        "You receive the files, access notes and instructions agreed.",
+                        "Yours to Keep Using",
+                        "You get the agreed files, access details and instructions at handover.",
                     ),
                 ),
-                title="Why Wise Teck",
+                title="Why Work With Wise Teck",
                 lined=True,
                 columns=4,
                 divider_after="b",
@@ -271,39 +274,50 @@ PAGES = {
             faq(
                 (
                     "What does Wise Teck do?",
-                    "Wise Teck provides four digital services: [AI automation](/services/ai-automation/), [e-commerce and "
-                    "digital marketing](/services/e-commerce/), [video editing](/services/video-editing/) and [web and "
-                    "mobile development](/services/web-mobile/).",
+                    "Wise Teck is a digital services team in Lahore, Pakistan. We provide [AI automation]"
+                    "(/services/ai-automation/), [e-commerce and digital marketing](/services/e-commerce/), [video "
+                    "editing](/services/video-editing/), [mobile application development](/services/mobile-app/) and "
+                    "[website development](/services/website-development/).",
                 ),
                 (
-                    "How do I get a price?",
-                    "Send a short brief through the [quote form](/contact/#quote). We review the requirement and agree the "
-                    "scope before quoting. The quotation confirms price and availability.",
+                    "How much will my project cost?",
+                    "It depends on the size of the work, the systems involved and your deadline. Send a short brief "
+                    "through the [quote form](/contact/#quote) and we will reply with questions or a written quotation.",
                 ),
                 (
-                    "Can you support us every month?",
-                    "Yes. [Managed monthly services](/engagement-models/#monthly) reserve agreed capacity for priority "
-                    "tasks, with progress reporting.",
+                    "Do you work with clients outside Pakistan?",
+                    "Yes, we work remotely. Choose your currency in the quote form. Meeting times, working hours and the "
+                    "payment method are agreed in your quotation.",
                 ),
                 (
-                    "Where are you based?",
-                    "Wise Teck is based in Lahore, Pakistan, and also works with clients remotely.",
+                    "Can you look after things every month?",
+                    "Yes. [Managed monthly services](/engagement-models/#monthly) reserve hours for your tasks, and you "
+                    "receive a report of what was done.",
                 ),
-                title="Questions Clients Ask",
+                (
+                    "I am not technical. Is that a problem?",
+                    "No. Describe the problem in your own words, in simple English. We will explain the options and "
+                    "suggest where to start.",
+                ),
+                title="Before You Ask for a Quote",
             ),
-            band("Ready to Start?", "Send a short brief and tell us the result you need."),
+            band(
+                "What Would You Like Off Your List?",
+                "Describe it in a few lines. We will come back with questions or a quote.",
+            ),
         ],
     ),
     "services": (
-        "Digital Services in Pakistan | Wise Teck",
-        "Explore AI automation, e-commerce and marketing, video editing, web and mobile development.",
+        "Digital Services in Lahore, Pakistan & Worldwide | Wise Teck",
+        "Compare Wise Teck's services: AI automation, e-commerce and digital marketing, video editing, mobile "
+        "apps and websites.",
         [
             hero(
                 "Services",
-                "Digital services and engagement choices",
-                "engagement choices",
-                "Tell us what your business needs. Start with a specific result or recurring work. We will assess scope "
-                "and availability before preparing a quotation.",
+                "Pick the job. We will handle the digital side.",
+                "the digital side.",
+                "Sell online, save hours of typing, publish better videos or launch an app. Choose one service, or ask us "
+                "to combine them into one plan.",
                 "dc9316afc7511a2d",
                 "Designers and developers working at a shared desk",
                 button2_label="Engagement Models",
@@ -313,234 +327,453 @@ PAGES = {
             S(
                 "offers",
                 item_group="service",
-                title="Our Four Service Areas",
+                title="Five Ways We Can Help",
                 lined=True,
-                columns=2,
+                columns=3,
                 item_label="View service",
                 divider_after="a",
             ),
             S(
                 "offers",
                 item_group="engagement",
-                title="Ways to Work With Us",
+                title="How Would You Like to Work?",
                 lined=True,
                 columns=3,
                 item_label="See how it works",
             ),
-            band("Not Sure Which Service Fits?", "Describe the problem and choose “Help me choose” in the form."),
+            band(
+                "Not Sure Which Service Fits?",
+                "Choose “Help me choose” in the form and describe the problem. We will suggest a starting point.",
+            ),
         ],
     ),
     "services/e-commerce": (
         "E-Commerce & Digital Marketing Services | Wise Teck",
-        "Product listings, Shopify store support where available, catalogue updates, content and campaign reporting.",
+        "Shopify and online store support, product listings, catalogue clean-up, content and campaign reporting for sellers "
+        "in Pakistan and worldwide.",
         service_page(
             "e-commerce",
             "E-Commerce & Digital Marketing",
-            "E-Commerce & Digital Marketing",
-            "Digital Marketing",
-            "Keep your online store accurate, easier to browse and up to date. We scope store operations, listing "
-            "improvements and recurring content support for online sellers.",
+            "An online store shoppers can trust and use",
+            "trust and use",
+            "Missing photos, mixed-up sizes and thin descriptions make shoppers hesitate. We set up stores, clean "
+            "catalogues and keep listings current while you look after customers and stock.",
             "7aaf4e3b12967b95",
             "Two people reviewing product listings on a desktop screen",
             [
                 (
                     "fa-tags",
-                    "Product Listings",
-                    "Titles, descriptions, images, variants and quality checks across your catalogue.",
+                    "Listings That Answer Questions",
+                    "Clear titles, descriptions, images and variants, so shoppers can see what they are buying.",
                 ),
                 (
                     "fa-store",
-                    "Store Setup and Updates",
-                    "Collections, product pages, navigation and approved platform configuration.",
+                    "A Store That Is Easy to Shop",
+                    "Setup, collections, product pages and menus arranged around how customers browse.",
                 ),
                 (
                     "fa-boxes-stacked",
-                    "Research and Stock Data",
-                    "Product research, stock-data support, store reports and prepared catalogue batches.",
+                    "A Catalogue You Can Rely On",
+                    "Product research, stock data, bulk uploads and store reports, checked and organised.",
                 ),
                 (
                     "fa-bullhorn",
-                    "Digital Marketing Support",
-                    "Creative briefs, product content, basic on-page content and campaign reporting.",
+                    "Marketing Worth Measuring",
+                    "Product content, ad creative briefs, on-page SEO basics and campaign reports in plain language.",
                 ),
             ],
-            "An online retailer needs a cleaned product catalogue with consistent variants and imagery.",
+            "“We have 300 products, half have no proper photos and the sizes are wrong. Can you clean it up?”",
             [
-                ("fa-clipboard-list", "Brief", "Store & sample"),
-                ("fa-ruler-combined", "Scope", "Access & standards"),
-                ("fa-pen-to-square", "Work", "Listings & updates"),
-                ("fa-circle-check", "Review", "Check & report"),
+                ("fa-clipboard-list", "Show Us", "Your store"),
+                ("fa-ruler-combined", "Agree", "Sample & price"),
+                ("fa-pen-to-square", "We Work", "In batches"),
+                ("fa-circle-check", "You Check", "Then it is live"),
             ],
-            "You receive updated listings or store changes, reviewed files and a summary. Quantities, revisions and "
-            "platform costs are agreed first.\n\nChoose a catalogue audit, a listing project or monthly store support. "
-            "Ad spend and subscriptions are quoted separately.",
+            "Start with a store review, a one-time listing project or monthly store support.\n\nAd spend, apps and "
+            "platform subscriptions are quoted separately, so you can see where the money goes.",
             [
-                ("Do you support Shopify?", "We assess the platform and the access required before quoting."),
-                ("Can you guarantee sales?", "No. Demand, spend, pricing and fulfilment affect sales."),
+                "Updated listings or store pages",
+                "Product files you can reuse",
+                "A summary of every change",
+                "Open issues listed clearly",
             ],
+            [
+                (
+                    "Do you work with Shopify?",
+                    "Yes, we support Shopify stores. Using another platform? Send the link and we will confirm what we can "
+                    "do before quoting.",
+                ),
+                (
+                    "How much does an online store cost in Pakistan?",
+                    "The price depends on the number of products, the design, payment and delivery setup, and any apps you "
+                    "need. Tell us those four things and we can quote.",
+                ),
+                (
+                    "Can you take over a store someone else built?",
+                    "Yes. We review the store and its access first, then list what needs fixing in order of importance.",
+                ),
+                (
+                    "Can we start with something small?",
+                    "Yes. Ask for a review of your catalogue, one batch of listings or a single store update. You see how we work before you plan anything bigger.",
+                ),
+                (
+                    "Will this increase my sales?",
+                    "Better listings remove reasons to leave, but price, demand, ad spend and delivery also decide sales. "
+                    "We do not promise a sales figure.",
+                ),
+            ],
+            ("Send Us Your Store Link", "Tell us what bothers you most about it. We will start there."),
         ),
     ),
     "services/ai-automation": (
-        "AI Automation Services in Pakistan | Wise Teck",
-        "Workflow automation, AI chatbots, AI agents, CRM data integration and ongoing automation support.",
+        "AI Automation Services in Pakistan & Worldwide | Wise Teck",
+        "AI chatbots, WhatsApp and CRM workflows, document processing and AI agents that take repeat work off your team. "
+        "Request a quote.",
         service_page(
             "ai-automation",
             "AI Automation",
-            "AI Automation",
-            "Automation",
-            "Reduce repetitive data entry and improve handoffs. We scope automation around the actual business process "
-            "and the decisions your people must control.",
+            "Let AI do the copying, sorting and chasing",
+            "copying, sorting and chasing",
+            "If your team types the same details twice, that work can probably be automated. We connect the tools you "
+            "already use and leave the important decisions with your people.",
             "6c0ba16c74363533",
             "Analyst checking automated reports on two monitors",
             [
                 (
                     "fa-gears",
-                    "Workflow Automation",
-                    "API integration for form intake, lead routing, notifications, reporting and CRM handoffs.",
+                    "Enquiries That Route Themselves",
+                    "New leads go from your form to your CRM and the right person, with a notification.",
                 ),
                 (
                     "fa-comments",
-                    "Chatbots and Assistants",
-                    "AI chatbots, task-specific agents and knowledge-base assistants that answer from approved information and escalate clearly.",
+                    "Chatbots That Know Their Limits",
+                    "AI assistants answer from information you approve and pass harder questions to a person.",
                 ),
                 (
                     "fa-file-lines",
-                    "Messaging and Documents",
-                    "WhatsApp or voice agent integrations, document extraction and e-commerce workflows. Scope and permissions apply.",
+                    "Less Typing From Documents",
+                    "Details from invoices, forms and WhatsApp messages are read and placed where you need them.",
                 ),
                 (
                     "fa-chart-line",
-                    "Monitoring and Maintenance",
-                    "Testing, maintenance and workflow improvements after launch.",
+                    "Someone Watching After Launch",
+                    "We test, monitor and improve workflows when your tools or your process change.",
                 ),
             ],
-            "An agency wants enquiries routed from a form to its CRM, with a human reviewing exceptions.",
+            "“Enquiries arrive by form and WhatsApp. Someone copies them into a sheet, and some get missed.”",
             [
-                ("fa-map", "Map", "Input & outcome"),
-                ("fa-flask", "Prototype", "Safe test data"),
-                ("fa-plug", "Integrate", "Permissions & checks"),
-                ("fa-circle-check", "Review", "Monitor & handover"),
+                ("fa-map", "Map", "Today's steps"),
+                ("fa-flask", "Prototype", "On test data"),
+                ("fa-plug", "Connect", "Your tools"),
+                ("fa-circle-check", "Launch", "Check & improve"),
             ],
-            "You receive an agreed workflow or prototype, test results, exception rules and a handover.\n\nAPI, hosting "
-            "and model charges are quoted separately. Choose a one-time build or a monthly workflow backlog.",
+            "Start with one repetitive task. Once it works, add the next one or keep a monthly list of "
+            "improvements.\n\nAI usage, API and hosting charges are quoted separately from our work.",
+            [
+                "A working, tested workflow",
+                "Rules for when a person steps in",
+                "Test results you can read",
+                "Instructions for your team",
+            ],
             [
                 (
-                    "How much does automation cost?",
-                    "A quote depends on the systems, complexity, usage and testing involved.",
+                    "What can AI automation do for a small business?",
+                    "It can record enquiries, send follow-ups, answer common questions, read invoices and prepare reports. "
+                    "The best first choice is a task your team repeats daily with clear rules.",
                 ),
-                ("Can it connect to my CRM?", "We assess access, data and supported integrations first."),
+                (
+                    "How much does AI automation cost?",
+                    "The quote depends on how many tools are connected, how many cases need handling and how often it "
+                    "runs. Starting with one task keeps the first step small.",
+                ),
+                (
+                    "Will it work with my CRM and WhatsApp?",
+                    "Often, yes. It depends on the access your tools allow, so we check that before quoting.",
+                ),
+                (
+                    "Can we start with something small?",
+                    "Yes. We can map one process with you, then build a single workflow or a prototype for you to review. You decide the next step after seeing it.",
+                ),
+                (
+                    "What happens when the AI is unsure?",
+                    "We set rules that send unclear cases to a person. You decide which actions always need approval.",
+                ),
             ],
+            ("Which Task Would You Hand Over First?", "Tell us the steps your team repeats and the tools they use."),
             note="Planning your first automation? Read [how to automate routine work responsibly]"
             "(/blog/ai-automation-reshaping-everyday-it-work/).",
         ),
     ),
     "services/video-editing": (
-        "Video Editing Services | Wise Teck",
-        "Short-form videos, reels, YouTube editing, product videos, captions and recurring editing support.",
+        "Video Editing Services for Reels, YouTube & Ads | Wise Teck",
+        "Reels, Shorts, YouTube, product and promo video editing with captions, clean audio and the right export for every "
+        "platform.",
         service_page(
             "video-editing",
             "Video Editing",
-            "Video Editing",
-            "Editing",
-            "Turn authorised footage into purposeful videos. We help brands, agencies, creators and retailers prepare "
-            "content for the intended audience and platform.",
+            "Your footage, cut into videos people finish",
+            "videos people finish",
+            "Send the raw clips. We find the story, tighten the pace, clean the sound and add captions, so you can go "
+            "back to filming or running the business.",
             "5ab3b48cdaa4dbba",
             "Video editor working on a timeline across several screens",
             [
-                ("fa-mobile-screen", "Short-Form Video", "Reels, promotional and product clips, and social content."),
+                (
+                    "fa-mobile-screen",
+                    "Reels and Shorts",
+                    "Vertical edits with an early hook, quick pacing and captions that work with the sound off.",
+                ),
                 (
                     "fa-clapperboard",
-                    "Long-Form Edits",
-                    "YouTube, interview, training or other long edits within the agreed format.",
+                    "YouTube and Long Videos",
+                    "Interviews, lessons and talks trimmed of the pauses and kept easy to follow.",
                 ),
                 (
                     "fa-closed-captioning",
-                    "Captions and Finish",
-                    "Captions, audio cleanup, pacing, transitions and approved brand elements.",
+                    "Product and Promo Videos",
+                    "Motion, music and brand colours that keep attention on what you sell.",
                 ),
                 (
                     "fa-crop-simple",
-                    "Platform Versions",
-                    "Agreed aspect ratios and export formats, using licensed or approved assets.",
+                    "One Shoot, Many Formats",
+                    "Vertical, square and wide versions, exported for each place you post.",
                 ),
             ],
-            "A brand has existing footage and needs consistent short-form product videos.",
+            "“We filmed six products on a phone. We need a short video for each, in the same style.”",
             [
-                ("fa-clipboard-list", "Brief", "Audience & footage"),
-                ("fa-scissors", "First Cut", "Story & pacing"),
-                ("fa-comment-dots", "Feedback", "Agreed revisions"),
-                ("fa-file-export", "Export", "Final formats"),
+                ("fa-clipboard-list", "Send", "Clips & examples"),
+                ("fa-scissors", "First Cut", "Story & pace"),
+                ("fa-comment-dots", "Feedback", "Your changes"),
+                ("fa-file-export", "Final", "Ready to post"),
             ],
-            "You receive the edited files with agreed captions and exports. Source files, footage, stock assets, music, "
-            "revisions and the delivery schedule are defined in advance.\n\nCommission an individual edit or a monthly "
-            "content queue.",
+            "Order one video to see how we work, or set up a monthly queue for regular posting.\n\nThe number of "
+            "revisions, the delivery dates and any paid music or stock footage are agreed before we start.",
             [
-                ("Can you edit Reels and Shorts?", "We can scope the style, footage, length and approved turnaround."),
-                ("How many revisions are included?", "Included revisions and change requests are agreed in the quote."),
+                "Finished videos, ready to post",
+                "Captions in your agreed style",
+                "A version for each platform",
+                "Licensed or approved assets only",
             ],
+            [
+                (
+                    "Can you edit Instagram Reels, TikToks and YouTube Shorts?",
+                    "Yes. Send your clips and a video you like, and we will quote for that style and length.",
+                ),
+                (
+                    "Is phone footage good enough?",
+                    "Usually. Good light and clear sound matter more than the camera. Send a sample and we will tell you "
+                    "what is possible.",
+                ),
+                (
+                    "How many changes can I ask for?",
+                    "The quote states how many revisions are included. Extra changes are priced before we do them.",
+                ),
+                (
+                    "Can we start with something small?",
+                    "Yes. Order one paid trial edit or a small batch first. If the style suits you, we agree a regular schedule.",
+                ),
+                (
+                    "Can you edit videos for us every month?",
+                    "Yes. [Monthly packages](/engagement-models/#monthly) reserve editing hours for your content queue.",
+                ),
+            ],
+            ("Have Footage Waiting?", "Share a link to your clips and a video whose style you like."),
         ),
     ),
-    "services/web-mobile": (
-        "Web & Mobile App Development Services | Wise Teck",
-        "Responsive websites, mobile applications and scoped features, integrations, maintenance and development support.",
+    "services/mobile-app": (
+        "Mobile Application Development Services | Wise Teck",
+        "Mobile apps, prototypes, new features, integrations and maintenance, built in Lahore for businesses in Pakistan and "
+        "worldwide.",
         service_page(
-            "web-mobile",
-            "Web & Mobile Development",
-            "Web & Mobile Application Development",
-            "Application Development",
-            "Build or improve customer-facing digital experiences. We scope website projects, application features, "
-            "prototypes and ongoing improvements based on the requirement.",
+            "mobile-app",
+            "Mobile Application Development",
+            "Mobile apps your customers keep using",
+            "keep using",
+            "A customer should book, order or ask from their phone without calling for help. We design, build and maintain "
+            "mobile apps around that moment.",
             "df2bda0d66ae9b44",
             "Developer writing code on three monitors",
             [
                 (
-                    "fa-globe",
-                    "Websites",
-                    "Responsive business websites, landing pages, booking forms and enquiry journeys.",
+                    "fa-mobile-screen-button",
+                    "New Mobile Apps",
+                    "From the first screen to a tested app, built in stages you can review.",
                 ),
                 (
-                    "fa-mobile-screen-button",
-                    "Mobile Apps",
-                    "Application UI, mobile prototypes or tested features within the agreed scope.",
+                    "fa-hand-pointer",
+                    "Clickable Prototypes",
+                    "Tap through your idea on a phone before you pay for the full build.",
+                ),
+                (
+                    "fa-calendar-check",
+                    "Booking and Orders",
+                    "Let customers pick a service, choose a time, pay and follow progress in the app.",
                 ),
                 (
                     "fa-code",
-                    "Backend and Integration",
-                    "Backend features, API integration, data handling, bug fixes and performance improvements.",
+                    "Connected Systems",
+                    "Link the app to your payments, calendar, CRM or the software you already use.",
+                ),
+                (
+                    "fa-bell",
+                    "Alerts and Chat",
+                    "Keep customers informed with notifications, and let them message you inside the app.",
                 ),
                 (
                     "fa-screwdriver-wrench",
-                    "Maintenance",
-                    "Website and app maintenance and prioritised feature development.",
+                    "Fixes and Maintenance",
+                    "Updates, bug fixes, speed improvements and new features after launch.",
                 ),
             ],
-            "A service firm needs a responsive booking and enquiry flow connected to its current system.",
+            "“Customers book by phone and we lose some. We want them to book in an app, linked to our calendar.”",
             [
-                ("fa-magnifying-glass", "Discover", "Users & scope"),
-                ("fa-pen-ruler", "Design", "Screens & flows"),
-                ("fa-laptop-code", "Build", "Implement & test"),
-                ("fa-box-archive", "Handover", "Review & guide"),
+                ("fa-magnifying-glass", "Discover", "Users & goals"),
+                ("fa-pen-ruler", "Design", "See the screens"),
+                ("fa-mobile-screen-button", "Build", "Test in stages"),
+                ("fa-box-archive", "Launch", "Handover & guide"),
             ],
-            "You receive agreed code, screens or a tested deployment, with review evidence and handover instructions.\n\n"
-            "Hosting, licence fees, code ownership, store submission and support are defined in the contract. Choose a "
-            "project or monthly maintenance.",
+            "You see the screens before we build them, and you test the work before it goes live.\n\nHosting, licences, "
+            "app store accounts and code ownership are settled in the agreement.",
             [
-                ("Can you build a complete app?", "We assess features, security and capacity before committing."),
-                ("Do you provide maintenance?", "Yes. Recurring maintenance or a development backlog can be scoped."),
+                "A tested app, prototype or feature",
+                "The agreed code and files",
+                "Clear handover instructions",
+                "A support plan, if you want one",
             ],
+            [
+                (
+                    "How much does a mobile app cost in Pakistan?",
+                    "The price depends on the number of screens and on features such as login, payment, maps or chat. Tell us "
+                    "what the app should do and name one you like, and we will quote for that.",
+                ),
+                (
+                    "Can you build a complete mobile app?",
+                    "We look at the features, security and timing first. Large apps are usually safer in stages, beginning "
+                    "with a prototype you can test.",
+                ),
+                (
+                    "Will it work on both Android and iPhone?",
+                    "We can plan it for Android, iPhone or both. Your choice affects testing and price, so we agree it first.",
+                ),
+                (
+                    "Can we start with something small?",
+                    "Yes. Start with one feature, a bug fix or a simple booking or enquiry flow. It is quoted and delivered as its own project.",
+                ),
+                (
+                    "Can you improve my current app?",
+                    "Yes. We review it first and tell you whether a few fixes or a rebuild makes better sense.",
+                ),
+                (
+                    "Who owns the code?",
+                    "Ownership of code, design files and accounts is written into the agreement before work starts.",
+                ),
+            ],
+            ("What Should Your App Do First?", "Describe the one task your customers should finish on their phone."),
+            note="Working with a new supplier? Use our [access and handover checklist]"
+            "(/blog/cybersecurity-basics-every-it-professional-should-master/).",
+        ),
+    ),
+    "services/website-development": (
+        "Website Development in Lahore, Pakistan | Wise Teck",
+        "Business websites, landing pages, booking systems and web apps you can update yourself, built in Lahore for clients "
+        "in Pakistan and worldwide.",
+        service_page(
+            "website-development",
+            "Website Development",
+            "Websites that earn their place",
+            "earn their place",
+            "A visitor should find the answer, book the slot or send the enquiry without calling for help. We design, build "
+            "and maintain websites around that moment.",
+            "a4f0c5a61f39b9e9",
+            "Person working online at a desk",
+            [
+                (
+                    "fa-globe",
+                    "Websites That Bring Enquiries",
+                    "Clear business sites and landing pages that load well on phones and make contact easy.",
+                ),
+                (
+                    "fa-pen-to-square",
+                    "Change It Yourself, Anytime",
+                    "A dynamic website with its own admin panel. Update text, photos and prices from any browser.",
+                ),
+                (
+                    "fa-calendar-check",
+                    "Online Booking",
+                    "Let customers choose a time or send a request, day or night.",
+                ),
+                (
+                    "fa-code",
+                    "Web Systems",
+                    "Dashboards, stock, invoices and payments, linked to the software you already use.",
+                ),
+                (
+                    "fa-magnifying-glass-chart",
+                    "Ready for Google",
+                    "Clear page titles, sensible structure and lighter pages, so search engines can read your site.",
+                ),
+                (
+                    "fa-screwdriver-wrench",
+                    "Fixes and Maintenance",
+                    "Updates, bug fixes, speed improvements and new pages after launch.",
+                ),
+            ],
+            "“Our website is old, and every small change means calling the developer. We want to update it ourselves.”",
+            [
+                ("fa-magnifying-glass", "Discover", "Users & goals"),
+                ("fa-pen-ruler", "Design", "See the pages"),
+                ("fa-laptop-code", "Build", "Test in stages"),
+                ("fa-box-archive", "Launch", "Handover & guide"),
+            ],
+            "You see the pages before we build them, and you test the site before it goes live.\n\nHosting, domain, licences "
+            "and code ownership are settled in the agreement.",
+            [
+                "A tested website or web system",
+                "The agreed code and files",
+                "An admin panel you can use yourself",
+                "A support plan, if you want one",
+            ],
+            [
+                (
+                    "How much does a website cost in Pakistan?",
+                    "The price depends on the number of pages, the design, and features such as booking, payment or login. "
+                    "Send a site you like and the pages you need, and we will quote for that.",
+                ),
+                (
+                    "Can I update the website myself?",
+                    "Yes, if we build it as a dynamic website. You sign in to an admin panel from a phone or laptop, change "
+                    "the text or photos and publish.",
+                ),
+                (
+                    "Can you improve my current website?",
+                    "Yes. We review it first and tell you whether a few fixes or a rebuild makes better sense.",
+                ),
+                (
+                    "Can we start with something small?",
+                    "Yes. Start with one page, one fix or one new feature. It is quoted and delivered as its own project.",
+                ),
+                (
+                    "Do I need a website or a mobile app?",
+                    "A website suits people who find you once through search or a link. An app suits customers who come back "
+                    "often. Tell us how people buy from you, and we will suggest where to start.",
+                ),
+            ],
+            ("What Should Your Site Do Next?", "Share your current link, or a site you admire, and what is missing."),
             note="Working with a new supplier? Use our [access and handover checklist]"
             "(/blog/cybersecurity-basics-every-it-professional-should-master/).",
         ),
     ),
     "engagement-models": (
-        "Project Services & Monthly Digital Support | Wise Teck",
-        "Compare one-time project delivery and managed monthly services, and see how we agree scope, price and handover.",
+        "Project Work & Monthly Digital Support | Wise Teck",
+        "Compare one-time projects with managed monthly support of 20, 40 or 80 hours, and choose the way of working that fits "
+        "your business.",
         [
             hero(
                 "Engagement Models",
-                "Choose the arrangement that fits your work",
-                "fits your work",
-                "We agree deliverables, responsibilities and price before work starts.",
+                "One project, or help every month",
+                "help every month",
+                "Need one thing finished? Choose a project. Does the work keep coming? Reserve monthly hours. Either way, you "
+                "approve the price before we start.",
                 "392e716c3ec21fa1",
                 "Team member at a laptop in a shared office",
                 button_url=quote(engagement="project"),
@@ -553,27 +786,27 @@ PAGES = {
                 [
                     I(
                         "Project-based services",
-                        bullets="Wise Teck coordinates the agreed deliverable.\nProject quote.\nA specific output and deadline.",
+                        bullets="We manage it and deliver the finished result.\nOne project price.\nA website, a batch of videos or one automation.",
                         link_url="/engagement-models/#project",
                     ),
                     I(
                         "Managed monthly services",
-                        bullets="Wise Teck manages the agreed capacity and backlog.\nMonthly quote.\n"
-                        "Recurring tasks and reporting.",
+                        bullets="We manage your task list and report progress.\nA monthly price.\n"
+                        "Store updates, regular videos and ongoing fixes.",
                         link_url=MONTHLY,
                     ),
                     I(
                         "Staff augmentation",
-                        bullets="Agreed client priorities; Wise Teck coordinates the resource and oversight as contracted.\n"
-                        "Monthly resource quote.\nExtending an existing team.",
+                        bullets="You set the priorities; we coordinate the person and agreed oversight.\n"
+                        "A monthly price per person.\nAdding skills to a team you already run.",
                         link_url="/staff-augmentation/",
                     ),
                 ],
                 anchor="project",
-                title="Compare Engagement Models",
+                title="Which One Fits You?",
                 lined=True,
-                list_items="Model\nWho coordinates the work\nBilling\nSuited for",
-                note="The quote confirms price and availability.",
+                list_items="Model\nWho runs the work\nHow you pay\nGood for",
+                note="Your quote confirms the price and our availability.",
                 divider_after="a",
             ),
             S(
@@ -585,7 +818,7 @@ PAGES = {
                     I("Review", icon="fa-clipboard-check", text="QA & feedback"),
                     I("Handover", icon="fa-box-archive", text="Accept or renew"),
                 ],
-                title="How We Work With Clients",
+                title="From First Message to Handover",
                 lined=True,
                 item_label="Step",
                 divider_after="b",
@@ -594,11 +827,12 @@ PAGES = {
                 "split",
                 anchor="monthly",
                 eyebrow="Managed Monthly Services",
-                title="Monthly Support for Recurring Work",
-                highlight="Recurring Work",
-                body="Reserve agreed capacity each month for priority tasks and progress reporting. We agree which tasks "
-                "are included, working hours, delivery priorities and the monthly price before work begins.\n\n"
-                "Third-party subscriptions, stock assets, hosting and API fees, and major new work are quoted separately.",
+                title="A Digital Team, by the Month",
+                highlight="by the Month",
+                body="Some work never finishes: new products, new videos, small fixes, one more report. Reserve hours each "
+                "month, send us the list and we work through it in your order of priority.\n\n"
+                "You receive a progress report. Subscriptions, stock assets, hosting, API fees and major new work are "
+                "quoted separately.",
                 button_label="Request a Monthly Quote",
                 button_url=quote(engagement="monthly"),
                 visual="checklist",
@@ -637,40 +871,47 @@ PAGES = {
                         "Larger agreed queue and review",
                     ),
                     I(
-                        "Web & Mobile Development",
+                        "Mobile Application Development",
                         bullets="Small updates, fixes and checks\nFeatures, integrations and maintenance\n"
                         "Prioritised enhancements and regression tests",
                     ),
+                    I(
+                        "Website Development",
+                        bullets="Text, photo and page updates\nNew pages, features and speed fixes\n"
+                        "Larger improvements, checks and reporting",
+                    ),
                 ],
-                is_active=False,  # hours and prices wait for management approval (specification p. 12)
-                title="Monthly Packages",
+                title="Monthly Packages: 20, 40 or 80 Hours",
                 lined=True,
+                subtitle="Start with the hours you need now. Your quote confirms the price and the exact tasks.",
                 list_items="Service area\nStarter / 20 h\nGrowth / 40 h\nScale / 80 h",
+                note="Need a different number of hours? [Ask for a custom monthly quote](/contact/?engagement=monthly#quote).",
             ),
             S(
                 "split",
                 show_when="staff-augmentation",
                 eyebrow="Staff Augmentation",
-                title="Need Dedicated Staff Instead?",
-                body="Discuss a part-time or full-time resource with an agreed role and schedule. Managed monthly capacity "
-                "is not a full-time staffing contract.",
+                title="Need a Person on Your Team?",
+                body="Monthly packages share our team's hours. If you need someone working in your team on a set schedule, "
+                "staff augmentation gives you a part-time or full-time person for an agreed role.",
                 button_label="Staff Augmentation",
                 button_url="/staff-augmentation/",
                 button_style="purple",
             ),
-            band("Ready to Agree a Scope?", "Tell us the work, the timing and the result you expect."),
+            band("Not Sure How Many Hours?", "List the tasks you repeat each month. We will suggest a starting size."),
         ],
     ),
     "staff-augmentation": (
-        "IT Staff Augmentation & Technical Resources | Wise Teck",
-        "Discuss part-time or full-time AI automation, e-commerce, video editing and web/mobile resources for your team.",
+        "IT Staff Augmentation From Pakistan | Wise Teck",
+        "Add a part-time or full-time developer, AI automation specialist, video editor or e-commerce assistant from Pakistan "
+        "to your team.",
         [
             hero(
                 "Staff Augmentation",
-                "Extend your team for a defined role and schedule",
-                "defined role and schedule",
-                "Tell us the technical skills, tasks, time zone and level of support you need. We assess suitable qualified "
-                "resources and agree responsibilities before onboarding.",
+                "Add the skill your team is missing",
+                "your team is missing",
+                "A developer, an automation specialist, a video editor or a store assistant, part-time or full-time. They "
+                "work on your priorities, and we coordinate the arrangement from Lahore.",
                 "69c58a1710ee0e81",
                 "Designer working on a large monitor",
                 parent=["Engagement Models | /engagement-models/"],
@@ -680,19 +921,32 @@ PAGES = {
             S(
                 "table",
                 [
-                    I("AI Automation", bullets="Workflow development, integration, testing and maintenance."),
+                    I(
+                        "AI Automation",
+                        bullets="Build workflows, connect tools, test results and keep automations running.",
+                    ),
                     I(
                         "E-Commerce & Digital Marketing",
-                        bullets="Catalogue and store operations, product content and agreed marketing tasks.",
+                        bullets="Manage listings and store updates, write product content and support campaigns.",
                     ),
-                    I("Video Editing", bullets="Recurring edits, captions, review and agreed exports."),
-                    I("Web & Mobile Development", bullets="Scoped features, fixes, integrations and maintenance."),
+                    I(
+                        "Video Editing",
+                        bullets="Edit regular content, add captions and prepare exports for each platform.",
+                    ),
+                    I(
+                        "Mobile Application Development",
+                        bullets="Build app features, fix bugs, connect systems and maintain your app.",
+                    ),
+                    I(
+                        "Website Development",
+                        bullets="Build pages and features, fix problems and keep your site up to date.",
+                    ),
                 ],
-                title="Resource Roles",
+                title="Roles You Can Add",
                 lined=True,
-                list_items="Service area\nExamples of agreed responsibilities",
-                note="Choose a part-time or full-time monthly schedule where available. Tasks, reporting, oversight, hours, "
-                "equipment, access and handover are documented in the quotation or contract.",
+                list_items="Skill\nWhat they can do for you",
+                note="Part-time and full-time monthly schedules, subject to availability. Hours, tools, access, reporting and "
+                "handover are written into the agreement.",
                 divider_after="a",
             ),
             S(
@@ -708,55 +962,74 @@ PAGES = {
                 divider_after="b",
             ),
             faq(
-                ("How much does a resource cost?", "A monthly quote depends on role, skills, hours and availability."),
-                ("Who directs the work?", "Task priorities and Wise Teck coordination are agreed in the contract."),
                 (
-                    "Can I change the arrangement?",
-                    "Replacement, notice, termination and handover terms are agreed before engagement.",
+                    "What is staff augmentation?",
+                    "You add an outside specialist to your own team for an agreed role and period. You set the priorities "
+                    "without hiring a permanent employee.",
+                ),
+                (
+                    "How much does it cost to hire through Wise Teck?",
+                    "You receive a monthly quote based on the role, experience, hours and availability.",
+                ),
+                (
+                    "Can they work in my time zone?",
+                    "Tell us the hours you need covered. We confirm the overlap before you commit.",
+                ),
+                (
+                    "Who directs their work?",
+                    "You set the task priorities. Wise Teck coordinates the arrangement, and the reporting and oversight are written into the contract.",
+                ),
+                (
+                    "What if the person is not the right fit?",
+                    "Replacement, notice and handover terms are agreed in writing before the work begins.",
                 ),
                 title="Questions Clients Ask",
             ),
             band(
-                "Discuss a Technical Resource",
-                "Tell us the role, the hours and the tools your team uses.",
+                "Who Does Your Team Need Next?",
+                "Tell us the role, the weekly hours and the tools you use.",
                 url=quote(engagement="staff-augmentation"),
             ),
         ],
     ),
     "portfolio": (
         "Portfolio & Project Examples | Wise Teck",
-        "View authorized client work, reviewed demonstrations and commercially relevant project examples.",
+        "Live demos, prototypes and video edits by Wise Teck: AI automation, e-commerce, mobile apps, websites and video editing.",
         [
             hero(
                 "Portfolio",
-                "Digital work by service and project type",
-                "service and project type",
-                "See the problem, approach, output and review evidence. Demonstrations and training projects are labelled "
-                "separately from client work.",
+                "See what we can build for you",
+                "build for you",
+                "Open a live demo, watch an edit or click through a prototype. Each example explains the problem it solves, "
+                "how we approached it and what you can try yourself.",
                 "e7185e965ca0e899",
                 "Designer reviewing artwork on a monitor",
             ),
             S(
                 "projects",
-                title="Reviewed Projects",
+                title="Our Work",
                 lined=True,
+                subtitle="Pick a tab to see only that kind of work.",
+                feed_limit=30,
+                sub_title="More Projects",
                 item_label="View project",
-                list_title="All services",
-                list_items="Problem\nAgreed scope\nApproach\nTools\nOur contribution\nReviewed output\nResults\nLimitations",
+                list_title="All projects",
+                list_items="The Problem\nAgreed Scope\nWhat We Built\nBuilt With\nOur Contribution\nWhat You Get\nResults\nGood to Know",
             ),
-            band("Discuss a Similar Project", "Tell us what you would like to achieve."),
+            band("Want Something Like This?", "Tell us which example caught your eye and what you would change."),
         ],
     ),
     "about": (
-        "About Wise Teck | Digital Services & Project Delivery",
-        "Learn about Wise Teck's service areas, engagement options and delivery approach.",
+        "About Wise Teck | Digital Services Team in Lahore",
+        "Meet Wise Teck, a Lahore team for AI automation, e-commerce, video, mobile apps and websites, working with businesses in Pakistan "
+        "and worldwide.",
         [
             hero(
                 "About",
-                "About Wise Teck",
-                "Wise Teck",
-                "A Lahore-based technology services unit for businesses, online retailers, agencies, entrepreneurs and "
-                "institutions.",
+                "Our team behind your digital work",
+                "your digital work",
+                "Wise Teck brings developers, automation builders, store specialists and video editors under one roof, so "
+                "you explain your business once.",
                 "17113ff15b2dd185",
                 "Team members discussing a digital project around laptops",
                 button_label="Discuss Your Project",
@@ -767,10 +1040,12 @@ PAGES = {
             S(
                 "split",
                 eyebrow="Who We Are",
-                title="One Team for Projects and Recurring Support",
-                highlight="Recurring Support",
-                body="We coordinate defined digital projects and recurring support across four service areas. Clients "
-                "receive clear requirements, a responsible point of contact and work reviewed against agreed criteria.",
+                title="Good Digital Work, Without the Runaround",
+                highlight="Without the Runaround",
+                body="A store owner often ends up managing a web developer, a video editor and a marketer who never speak to "
+                "each other. We bring that work to one team.\n\n"
+                "You agree the result and the price, speak to one Project Manager and see the work checked before it "
+                "reaches you. If a request is outside what we do well, we will tell you.",
                 visual="quote",
                 quote_text="Deliver practical digital solutions that meet agreed business needs, through responsible "
                 "project management and quality checks.",
@@ -781,13 +1056,13 @@ PAGES = {
             ),
             S(
                 "split",
-                eyebrow="How We Are Organised",
-                title="Coordinated by a Project Manager",
-                highlight="Project Manager",
-                body="A Project Manager coordinates work with designated reviewers. Where a project includes supervised "
-                "contributors, their involvement is agreed with the client.\n\n"
-                "Wise Teck operates under the Self-Earning Department of WISE Self-Earning Village, an initiative of WISE "
-                "Education Society.",
+                eyebrow="Our Purpose",
+                title="Work That Also Builds Livelihoods",
+                highlight="Builds Livelihoods",
+                body="Wise Teck operates under the Self-Earning Department of WISE Self-Earning Village, an initiative of "
+                "WISE Education Society, which helps people earn from professional skills.\n\n"
+                "Your project is led by a Project Manager and checked by reviewers. If supervised contributors will "
+                "take part, we agree that with you first.",
                 visual="photo",
                 image=photo("dc9316afc7511a2d"),
                 image_alt="Designers and developers working at a shared desk",
@@ -797,24 +1072,30 @@ PAGES = {
             S(
                 "offers",
                 item_group="service",
-                title="Our Service Areas",
+                title="What We Do",
                 lined=True,
-                columns=4,
+                columns=3,
                 item_label="View service",
             ),
-            band("Discuss Your Project", "Tell us what your business needs and when."),
+            S(
+                "team",
+                title="Meet the Team",
+                subtitle="The people who lead the work at Wise Teck.",
+            ),
+            band("Tell Us About Your Business", "What do you sell, and what is holding it back online?"),
         ],
     ),
     "contact": (
         "Contact Wise Teck | Request a Project Quote",
-        "Send a digital project, managed monthly service or partnership requirement for review.",
+        "Tell Wise Teck about your website, app, store, automation or video project. Write, call or WhatsApp our Lahore team for a "
+        "quote.",
         [
             hero(
                 "Contact",
-                "Let's discuss your requirements",
-                "your requirements",
-                "Tell us what you would like to achieve, your expected output and preferred timing. We will review the "
-                "requirements and contact you about the next step.",
+                "Tell us what you need done",
+                "need done",
+                "A few plain sentences are enough. We will read your brief, ask about anything unclear and reply with the next "
+                "step. Nothing starts until you approve the price.",
                 "a4f0c5a61f39b9e9",
                 "Person on a video call at a desk",
                 button_label="Send a Brief",
@@ -827,6 +1108,12 @@ PAGES = {
                     I("Call or WhatsApp", icon="fa-phone", text="{phone}"),
                     I("Email", icon="fa-envelope", text="{email}"),
                     I("Visit", icon="fa-location-dot", text="{address}"),
+                    I(
+                        "What happens next",
+                        icon="fa-list-check",
+                        text="We read your brief, ask about anything unclear, then send a written quote with the work, the "
+                        "price and the timing. You decide whether to go ahead.",
+                    ),
                     I(
                         "Agencies and outsourcing",
                         icon="fa-handshake",
@@ -905,17 +1192,16 @@ PAGES = {
         [
             hero(
                 "Insights",
-                "Practical ideas for digital projects",
-                "digital projects",
-                "Explore practical ideas for preparing a digital project, choosing recurring support and reviewing a "
-                "deliverable.",
+                "Useful advice before you spend",
+                "before you spend",
+                "Short, practical guides to automation, online stores, video and working safely with a digital supplier.",
                 "950c530c2f6aa341",
                 "Person taking notes beside a laptop",
                 button_label="Explore Our Services",
                 button_url="/services/",
             ),
             S("blog_list", title="Latest Articles", lined=True, item_label="Read article", sub_title="More Insights"),
-            band("Have a Project in Mind?", "Send a short brief and we will review it."),
+            band("Have a Question We Have Not Answered?", "Ask us about your own project."),
         ],
     ),
 }
@@ -923,19 +1209,21 @@ PAGES = {
 # name, code, kind, icon, address, shown, text
 OFFERS = [
     ("E-Commerce & Digital Marketing", "e-commerce", "service", "fa-cart-shopping", SHOP, True,
-     "Product listings, store content, catalogue operations and campaign support."),
+     "Set up, clean up or grow your online store, from listings to campaigns."),
     ("AI Automation", "ai-automation", "service", "fa-robot", AI, True,
-     "Workflow integration, chatbots, assisted tasks and automation maintenance."),
+     "Hand repeat work to chatbots and workflows that connect your tools."),
     ("Video Editing", "video-editing", "service", "fa-film", VIDEO, True,
-     "Short videos, product content, longer edits and captioned content."),
-    ("Web & Mobile Development", "web-mobile", "service", "fa-laptop-code", WEB, True,
-     "Responsive websites, application features, integrations and maintenance."),
+     "Turn raw clips into reels, product videos and YouTube edits."),
+    ("Mobile Application Development", "mobile-app", "service", "fa-mobile-screen-button", MOBILE, True,
+     "Launch an app your customers enjoy using, or improve the one you have."),
+    ("Website Development", "website-development", "service", "fa-laptop-code", SITES, True,
+     "Get a website that brings enquiries and that you can update yourself."),
     ("Project-Based Services", "project", "engagement", "fa-diagram-project", "/engagement-models/#project", True,
-     "One defined result with an agreed scope, milestones and project quote."),
+     "One finished result for one agreed price."),
     ("Managed Monthly Services", "monthly", "engagement", "fa-rotate", MONTHLY, True,
-     "Recurring support and a prioritised task queue."),
-    ("Staff Augmentation", "staff-augmentation", "engagement", "fa-user-plus", "/staff-augmentation/", False,
-     "Extend your team with a qualified resource."),
+     "Reserved hours each month for the work that keeps coming."),
+    ("Staff Augmentation", "staff-augmentation", "engagement", "fa-user-plus", "/staff-augmentation/", True,
+     "Add a part-time or full-time specialist to your own team."),
 ]  # fmt: skip
 
 NAV = [
@@ -948,7 +1236,8 @@ NAV = [
             ("E-Commerce & Digital Marketing", SHOP),
             ("AI Automation", AI),
             ("Video Editing", VIDEO),
-            ("Web & Mobile Development", WEB),
+            ("Mobile Application Development", MOBILE),
+            ("Website Development", SITES),
         ],
     ),
     (
@@ -986,17 +1275,19 @@ SETTINGS = {
     "site_name": "WISE TECK",
     "seo_name": "Wise Teck",
     "org_type": "Organization",
+    "phone": "+92 321 1912662",
+    "email": "wiseteck48@gmail.com",
     "topbar_text": "",
     "registration": "",
     "apply_label": "Request a Quote",
     "apply_url": QUOTE,
-    "footer_text": "Digital services for businesses. Wise Teck operates under the Self-Earning Department of WISE "
+    "footer_text": "Websites, apps, stores, AI automation and video from Lahore. Wise Teck operates under the Self-Earning Department of WISE "
     "Self-Earning Village, an initiative of WISE Education Society.",
     "footer_contact_title": "Contact",
     "copyright": "© 2027 Wise Teck. All rights reserved.",
-    "meta_description": "AI automation, e-commerce, video editing and web & mobile development for businesses in Lahore, "
-    "Pakistan and remotely.",
-    "trend_keywords": "AI automation services, video editing services, web development Lahore, Shopify store support",
+    "meta_description": "Wise Teck is a digital services team in Lahore, Pakistan. It builds websites, mobile apps, online stores, AI "
+    "automation and videos for businesses in Pakistan and worldwide.",
+    "trend_keywords": "AI automation services, video editing services, mobile app development Lahore, website development Lahore",
     "contact_success": "Brief received. Your enquiry reference is {ref}. We will review it and contact you.",
     "contact_error": "Brief not sent. Please check the highlighted fields and try again.",
     "ack_subject": "We received your brief ({ref})",
@@ -1027,7 +1318,7 @@ ARTICLES = {
         "title": "Cybersecurity Basics for Digital Projects",
         "category": "Delivery and Support",
         "short_description": "A practical account-access, project-data and handover checklist for digital delivery.",
-        "content": """<p>Before a supplier begins a website, store or automation task, agree who needs access, what they may change and what information can be shared.</p>
+        "content": """<p>Before a supplier begins an app, store or automation task, agree who needs access, what they may change and what information can be shared.</p>
 <h2>During the project</h2>
 <ul><li>Use unique accounts, never a shared login.</li><li>Give limited permissions: only what the task needs.</li><li>Turn on multi-factor authentication where it is supported.</li><li>Keep passwords, API keys and private records out of project examples and screenshots.</li></ul>
 <h2>At handover</h2>
@@ -1035,9 +1326,19 @@ ARTICLES = {
 <h2>Handover checklist</h2>
 <ul><li>Account owner confirmed</li><li>Permitted roles reviewed</li><li>Multi-factor authentication on</li><li>Recovery contact named</li><li>Temporary access removed</li><li>Backup and recovery procedure documented</li></ul>
 <p>This is a practical delivery checklist, not a security guarantee. For more on protecting accounts, see <a href="https://www.cisa.gov/secure-our-world" rel="noopener" target="_blank">CISA's account security guidance</a>.</p>
-<p>Starting a build? See our <a href="/services/web-mobile/">web and mobile development service</a> or <a href="/contact/?service=web-mobile#quote">discuss your project</a>.</p>""",
+<p>Starting a build? See our <a href="/services/mobile-app/">mobile application development service</a> or <a href="/contact/?service=mobile-app#quote">discuss your project</a>.</p>""",
     },
 }
+
+
+# Name, title, photo (media/seed/team/). Block heads as in WISETECK-01 V9 (page 6), Salman Akbar's title from the owner.
+# No photo = a dark placeholder.
+TEAM = [
+    ("Salman Akbar", "Head of Earning and Business Development", ""),
+    ("Wasif Maqsood", "Head of AI Automation", "wasif-maqsood.jpg"),
+    ("Hamid Amin", "Head of E-Commerce & Digital Marketing", "hamid-amin.jpg"),
+    ("Muhammad Asif", "Head of Video Editing", "muhammad-asif.jpg"),
+]
 
 
 class Command(BaseCommand):
@@ -1052,6 +1353,7 @@ class Command(BaseCommand):
         with transaction.atomic():
             self.settings()
             self.offers()
+            self.team()
             for slug, spec in PAGES.items():
                 self.page(slug, *spec)
             self.articles()
@@ -1075,11 +1377,27 @@ class Command(BaseCommand):
     def offers(self):
         codes = [row[1] for row in OFFERS]
         Service.objects.exclude(code__in=codes).update(is_active=False)  # the old list: kept, not shown
+        if not Service.objects.filter(code="mobile-app").exists():  # its name before specification V9
+            Service.objects.filter(code="web-mobile").update(code="mobile-app")
         for n, (name, code, kind, icon, url, shown, text) in enumerate(OFFERS, 1):
             values = {"name": name, "kind": kind, "icon": icon, "link_url": url, "short_description": text}
+            values["form_name"] = ""
             Service.objects.update_or_create(
                 code=code, defaults={**values, "display_order": n * 10, "is_active": shown}
             )
+
+    def team(self):
+        TeamMember.objects.filter(name="Waseem Maqsood").update(name="Wasif Maqsood")  # misspelt in the seed
+        TeamMember.objects.exclude(name__in=[row[0] for row in TEAM]).update(is_active=False)  # kept, not shown
+        for n, (name, title, image) in enumerate(TEAM, 1):
+            values = {"designation": title, "short_description": "", "service": "", "display_order": n * 10}
+            member = TeamMember.objects.filter(name=name).first() or TeamMember(name=name)
+            for field, value in values.items():
+                setattr(member, field, value)
+            if image:  # without one, a photo uploaded in the admin stays
+                member.image = f"seed/team/{image}"
+            member.is_active = True
+            member.save()
 
     def page(self, slug, title, description, sections):
         page = Page.objects.live().filter(slug=slug).first()

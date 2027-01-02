@@ -216,7 +216,8 @@ at 480, 800, 1200 and 1600px. Sizes are defined once in `core/images.py` (`SLOTS
 | Photo beside text (split section) | 1400 × 1050 | 4 : 3 |
 | Home · Weekend courses | 1400 × 960 | landscape |
 | Home · Corporate collaborations | 1440 × 600 | wide |
-| Card photos: programs, earning blocks, team | 800 × 500 | 16 : 10 |
+| Card photos: programs, earning blocks | 800 × 500 | 16 : 10 |
+| Team photos | 800 × 1000 | 4 : 5 |
 | Home · photo tiles | 800 × 450 | 16 : 9 |
 | Blog post photo | 1920 × 1080 | 16 : 9, subject centred |
 | Success-story photo | 1000 × 1000 | square, face centred |
