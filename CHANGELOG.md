@@ -5,6 +5,7 @@ How to run, test and deploy the site: [README.md](README.md) and [DEPLOY.md](DEP
 
 ## 2 January 2027: launch check fixes
 
+- Menu: the gold line also marks the current page inside a group (the group and its link); a group that is only open has no line.
 - Phones and tablets: the circled arrow sits after "Explore Services"; buttons no longer keep their hover look after a tap.
 - Tablets: taller photo at the top of inner pages (16:9) and less empty space above it.
 - Plainer wording in ten places (migration 0027, changes only text that was not edited in the admin).

@@ -454,16 +454,18 @@
   .logo svg{width:46px;height:38px}
   .menu{display:flex;align-items:center;gap:var(--sp-4);font-weight:600;font-size:var(--fs-small);color:var(--ink)}
   .menu > a,.menu .dd > button{padding:var(--sp-12) var(--sp-12);position:relative;background:none;border:0;font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:var(--sp-8)}
-  .menu > a.active{color:var(--purple)}
-  .menu > a.active::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:3px;border-radius:var(--r-3)}
+  /* the page you are on: violet words with a gold line, also for a menu group and the link inside it */
+  .menu > a.active,.menu .dd.active > button,.menu .dd-panel a[aria-current]{color:var(--purple)}
+  .menu > a.active::after,.menu .dd.active > button::after,.menu .dd-panel a[aria-current]::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:3px;border-radius:var(--r-3)}
   .menu a:hover,.menu .dd:hover>button{color:var(--purple)}
   .menu i.fa-chevron-down{font-size:var(--fs-9);opacity:.6}
   .dd{position:relative}
   .dd-panel{position:absolute;top:100%;left:0;min-width:250px;background:var(--p-white);border-radius:var(--r-14);box-shadow:var(--shadow-lift);padding:var(--sp-8);opacity:0;visibility:hidden;transform:translateY(6px);transition:.2s}
   .dd:hover .dd-panel,.dd:focus-within .dd-panel{opacity:1;visibility:visible;transform:none}
-  .dd-panel a{display:block;padding:var(--sp-8) var(--sp-12);border-radius:var(--r-10);font-size:var(--fs-label);font-weight:500;color:var(--text)}
+  .dd-panel a{position:relative;display:block;padding:var(--sp-8) var(--sp-12);border-radius:var(--r-10);font-size:var(--fs-label);font-weight:500;color:var(--text)}
   /* drop-down links: the same brand-violet tint as the phone menu (was a cool, bluish lavender) */
   .dd-panel a:hover,.dd-panel a:focus-visible{background:rgb(var(--p-violet-600-rgb) / .1);color:var(--purple)}
+  .menu .dd-panel a[aria-current]::after{right:auto;width:28px}
   .burger{display:none;background:none;border:0;font-size:var(--fs-quote-lg);color:var(--ink);cursor:pointer}
   .btn{display:inline-flex;align-items:center;gap:var(--sp-12);border-radius:var(--r-pill);font-weight:700;font-size:var(--fs-small);padding:var(--sp-12) var(--sp-24);transition:.25s;cursor:pointer;border:0;white-space:nowrap}
   .btn i{transition:transform .25s}
@@ -1414,7 +1416,7 @@
   .btn-gold,body.v3 .btn-gold{background:var(--gold-metal-v);background-size:100% 100%}
   @media (hover:hover) and (pointer:fine){.btn-gold:hover,body.v3 .btn-gold:hover{filter:brightness(1.05) saturate(1.05)}}
   .partner::before,.quote-card::before{background:var(--gold-metal)}
-  .menu > a.active::after{background:var(--gold-metal)}
+  .menu > a.active::after,.menu .dd.active > button::after,.menu .dd-panel a[aria-current]::after{background:var(--gold-metal)}
   .kicker::before,.kicker::after,.sec-head h2.lined::before,.sec-head h2.lined::after,.v3 .band .tag::before{background:var(--gold-metal)}
   .btn-gold,body.v3 .btn-gold{color:var(--p-ink-900);border:1px solid rgb(var(--p-gold-600-rgb) / 0.45);box-shadow:0 12px 24px -12px rgb(var(--p-gold-600-rgb) / 0.75),inset 0 1px 0 rgb(var(--p-gold-50-rgb) / 0.85),inset 0 -2px 0 rgb(var(--p-gold-775-rgb) / 0.25);text-shadow:0 1px 0 rgb(var(--p-gold-100-2-rgb) / 0.45);position:relative;overflow:hidden;isolation:isolate}
   .btn-gold::before{content:"";position:absolute;inset:1px 1px 50% 1px;border-radius:var(--r-pill) var(--r-pill) 40% 40% / var(--r-pill) var(--r-pill) var(--r-md) var(--r-md);background:linear-gradient(180deg,rgb(var(--p-white-rgb) / 0.75) 0%,rgb(var(--p-white-rgb) / 0.18) 100%);z-index:var(--z-below);pointer-events:none}
@@ -1586,7 +1588,9 @@
     .menu.open .dd > button{width:100%;justify-content:space-between;min-height:var(--tap)}
     .menu.open .dd > button i{transition:transform .2s}
     .menu.open .dd.open > button i{transform:rotate(180deg)}
-    .menu.open > a.active::after{right:auto;width:28px}
+    .menu.open > a.active::after,.menu.open .dd.active > button::after{right:auto;width:28px}
+    /* a group that is only open gets the tint; the violet edge is kept for the page you are on */
+    .menu.open .dd.open:not(.active) > button{box-shadow:none}
     .menu.open a{min-height:var(--tap);display:flex;align-items:center}
     .menu.open{left:var(--nav-pad-x);right:var(--nav-pad-x)}
     /* short accent under the current page */
