@@ -432,7 +432,11 @@
   .topbar{background:var(--navy);color:var(--p-lav-200);font-size:var(--fs-fine);font-weight:500}
   .topbar .container{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-16);min-height:40px;flex-wrap:wrap}
   .topbar .group{display:flex;gap:var(--sp-32);flex-wrap:wrap}
-  .topbar i{color:var(--gold-2);margin-right:var(--sp-8)}
+  .topbar .group > *{display:inline-flex;align-items:center;gap:var(--sp-8)}
+  .topbar i{color:var(--gold-2)}
+  /* contact icons: one box and one drawn size, whatever the shape of the icon */
+  .topbar i,.ft-contact i{flex:none;width:18px;font-size:var(--fs-small);line-height:1;text-align:center}
+  .topbar .fa-whatsapp,.ft-contact .fa-whatsapp{transform:scale(1.14)}
   .topbar a:hover{color:var(--p-white)}
   /* announcement bar (Site Settings → Announcement): above everything, shown on every screen size */
   .announce{background:linear-gradient(90deg,var(--p-violet-800),var(--p-violet-700));color:var(--p-white);font-size:var(--fs-small);font-weight:500}
@@ -669,7 +673,7 @@
   .social a:hover{color:var(--gold-2)}
   .ft-contact{border:1px solid rgb(var(--p-white-rgb) / 0.22);border-radius:var(--r-md);padding:var(--sp-20) var(--sp-24)}
   .ft-contact div{display:flex;gap:var(--sp-16);align-items:center;font-size:var(--fs-label);margin:var(--sp-8) 0 var(--sp-12)}
-  .ft-contact i{width:18px;color:var(--p-white)}
+  .ft-contact i{color:var(--p-white)}
   /* =========================================================
      RESPONSIVE
      ========================================================= */
@@ -1497,6 +1501,7 @@
   body.v3 .hero__visual--six .orbit-tag__t{font-size:var(--fs-fine);white-space:nowrap;padding:var(--sp-4) var(--sp-12)}
   body.v3 .ft-col a:not(.logo){margin-bottom:var(--sp-4)}
   body.v3 .ft-col .ft-title{margin-bottom:var(--sp-16)}
+  body.v3 .ft-contact div a:not(.logo){margin:0}
   body.v3 .ft-col a:not(.logo){line-height:var(--lh-small);transition:color .2s ease}
   body.v3 .page-hero--center h1{font-size:var(--fs-fluid-30-48)}
   body.v3 .page-hero--center p.lead{margin:var(--sp-16) auto var(--sp-24)}

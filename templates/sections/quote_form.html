@@ -1,6 +1,6 @@
 {% load wt %}{% include "sections/_open.html" %}<div class="contact-grid">
       <div class="cinfo">
-        {% for c in s|contact_rows:site %}<div class="ci reveal"><span><i class="fa-solid {{ c.icon }}"></i></span><div><b>{{ c.title }}</b>{% if c.link %}<a href="{{ c.link }}">{{ c.text }}</a>{% else %}<p>{{ c.text }}</p>{% endif %}</div></div>
+        {% for c in s|contact_rows:site %}<div class="ci reveal"><span><i class="{% if c.icon == "fa-whatsapp" %}fa-brands{% else %}fa-solid{% endif %} {{ c.icon }}"></i></span><div><b>{{ c.title }}</b>{% if c.link %}<a href="{{ c.link }}">{{ c.text }}</a>{% else %}<p>{{ c.text }}</p>{% endif %}</div></div>
         {% endfor %}
       </div>
       {% with L=s.quote_labels %}<form class="glass form reveal d1" method="post" action="{{ request.path }}#{{ s.anchor|default:'contact-form' }}" novalidate>

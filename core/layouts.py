@@ -345,7 +345,7 @@ GUIDE = {
             "button_icon": "Send button icon",
         },
         {"icon": "Icon", "title": "Label", "text": "Value", "link_url": "Link (optional)"},
-        "One card per contact detail. {phone}, {email} and {address} take the value from Site Settings; a card whose "
-        "value is empty there is hidden.",
+        "One card per contact detail. {phone}, {whatsapp} (opens a chat), {email} and {address} take the value from "
+        "Site Settings; a card whose value is empty there is hidden.",
     ),
 }

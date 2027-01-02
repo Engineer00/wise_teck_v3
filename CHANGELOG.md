@@ -8,6 +8,7 @@ How to run, test and deploy the site: [README.md](README.md) and [DEPLOY.md](DEP
 - Tablets: taller photo at the top of inner pages (16:9) and less empty space above it.
 - Plainer wording in ten places (migration 0027, changes only text that was not edited in the admin).
 - Project titles in Google name the service when it fits.
+- WhatsApp links in the top bar, the footer and on a card of their own on the Contact page (migration 0028); footer phone and email open when tapped; contact icons share one size.
 
 ## 2 January 2027: customer wording, portfolio and phone view (live since 2 January 2027)
 

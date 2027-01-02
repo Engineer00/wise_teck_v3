@@ -214,6 +214,12 @@ class PortfolioTest(CommercialCase):
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class QuoteFormTest(CommercialCase):
+    def test_whatsapp_opens_a_chat_with_the_site_number(self):
+        html = self.client.get("/contact/").content.decode()
+        # top bar, contact card, footer and the phone bar
+        self.assertEqual(html.count('href="https://wa.me/923211912662"'), 4)
+        self.assertNotIn("{whatsapp}", html)
+
     DATA = {"name": "Sara", "email": "sara@example.com", "message": "A shop catalogue", "consent": "on"}
 
     def send(self, **changes):

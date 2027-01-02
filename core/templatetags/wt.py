@@ -139,15 +139,17 @@ def same_page(url, path):
 
 @register.filter
 def contact_rows(section, site):
-    """Contact cards: {phone}, {email} and {address} come from Site Settings (one place to change them); a card whose
+    """Contact cards: {phone}, {whatsapp} (same number, opens a chat), {email} and {address} come
+    from Site Settings (one place to change them); a card whose
     detail is empty there is left out."""
     links = {"phone": site.phone_link if site.phone else "", "email": f"mailto:{site.email}" if site.email else ""}
+    links["whatsapp"] = f"https://wa.me/{digits(site.phone)}" if site.phone else ""
     rows = []
     for item in section.main_items:
         text, link, missing = item.text, item.link_url, False
-        for name in ("phone", "email", "address"):
+        for name in ("phone", "whatsapp", "email", "address"):
             if f"{{{name}}}" in text:
-                value = getattr(site, name).strip()
+                value = getattr(site, "phone" if name == "whatsapp" else name).strip()
                 missing = missing or not value
                 text, link = text.replace(f"{{{name}}}", value), link or links.get(name, "")
         if not missing:

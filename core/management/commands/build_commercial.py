@@ -1105,7 +1105,8 @@ PAGES = {
             S(
                 "quote_form",
                 [
-                    I("Call or WhatsApp", icon="fa-phone", text="{phone}"),
+                    I("Call", icon="fa-phone", text="{phone}"),
+                    I("WhatsApp", icon="fa-whatsapp", text="{whatsapp}"),
                     I("Email", icon="fa-envelope", text="{email}"),
                     I("Visit", icon="fa-location-dot", text="{address}"),
                     I(
