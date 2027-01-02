@@ -94,7 +94,7 @@ PROJECTS = [
         "bonline-store-builder", "Open an Online Store Without Coding", SHOP, "bonline",
         "BOnline lets a small business pick a template, add products and start taking orders.",
         "Many small sellers want their own store, but hiring a developer for the first version is a big step.",
-        "We built BOnline to turn it into a short list: choose a template, edit it visually, add products and publish on "
+        "We built BOnline to make it a few simple steps: choose a template, edit it visually, add products and publish on "
         "your own domain. Products, stock and orders are managed in one place.",
         "A live store-building platform for small businesses in Pakistan and beyond, with templates, guides and the option "
         "to ask for a custom website or shopping app.",

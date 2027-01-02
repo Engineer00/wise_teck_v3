@@ -343,7 +343,7 @@ PAGES = {
             ),
             band(
                 "Not Sure Which Service Fits?",
-                "Choose “Help me choose” in the form and describe the problem. We will suggest a starting point.",
+                "Leave the services empty in the form and describe the problem. We will suggest a starting point.",
             ),
         ],
     ),
@@ -797,7 +797,7 @@ PAGES = {
                     ),
                     I(
                         "Staff augmentation",
-                        bullets="You set the priorities; we coordinate the person and agreed oversight.\n"
+                        bullets="You set the priorities; we coordinate the arrangement.\n"
                         "A monthly price per person.\nAdding skills to a team you already run.",
                         link_url="/staff-augmentation/",
                     ),
@@ -838,7 +838,7 @@ PAGES = {
                 visual="checklist",
                 list_title="Confirmed in your quote",
                 list_items="Working hours and time zone\nTurnaround and priorities\nBilling date and validity\n"
-                "Unused hours and overage approval\nRenewal and cancellation",
+                "Unused hours and approval for extra hours\nRenewal and cancellation",
             ),
             S(
                 "steps",
@@ -858,22 +858,22 @@ PAGES = {
                     I(
                         "E-Commerce & Digital Marketing",
                         bullets="Listing corrections; catalogue checks\nCatalogue batches, store updates, campaign and "
-                        "content support\nLarger prioritised store backlog",
+                        "content support\nA larger list of store work, in your order of priority",
                     ),
                     I(
                         "AI Automation",
                         bullets="Workflow checks, small fixes\nWorkflow development, integration and maintenance\n"
-                        "Multi-workflow backlog, monitoring, test results",
+                        "Several workflows, with monitoring and test results",
                     ),
                     I(
                         "Video Editing",
                         bullets="Short clips, basic edits and captions\nRecurring content edits and export formats\n"
-                        "Larger agreed queue and review",
+                        "A larger video queue, reviewed with you",
                     ),
                     I(
                         "Mobile Application Development",
                         bullets="Small updates, fixes and checks\nFeatures, integrations and maintenance\n"
-                        "Prioritised enhancements and regression tests",
+                        "Larger improvements, tested before release",
                     ),
                     I(
                         "Website Development",
@@ -1187,8 +1187,8 @@ PAGES = {
         ],
     ),
     "blog": (
-        "Insights | Wise Teck",
-        "Practical business guidance about automation, store operations, video content and digital delivery.",
+        "Digital Business Tips & Guides | Wise Teck",
+        "Practical guides for business owners on AI automation, online stores, video content and working safely with a digital supplier.",
         [
             hero(
                 "Insights",

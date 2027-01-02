@@ -52,6 +52,15 @@ def detail_title(site, title):
     return _title(site, title)
 
 
+def project_title(site, project):
+    """A project's <title> names its service as well when that fits: '<title> | AI Automation | Wise Teck'."""
+    if project.service:
+        named = detail_title(site, f"{project.title} | {project.service.name}")
+        if len(named) <= TITLE_MAX:
+            return named
+    return detail_title(site, project.title)
+
+
 def clip(text, limit=160):
     """Search results show about 155-160 characters: cut longer descriptions at a word, with an ellipsis."""
     text = " ".join((text or "").split())
@@ -256,7 +265,7 @@ def detail_seo(request, kind, obj, title, description, image, parent=None, paren
     canonical = absolute(base, obj.get_absolute_url())
     img = absolute(base, image or _default_image(site))
     seo = {
-        "title": detail_title(site, title),
+        "title": project_title(site, obj) if kind == "project" else detail_title(site, title),
         "description": clip(description or site.meta_description),
         "canonical": canonical,
         "noindex": False,

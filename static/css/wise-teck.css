@@ -1650,7 +1650,8 @@
     .ctas .btn-ghost{background:rgb(var(--p-white-rgb) / 0.7);box-shadow:inset 0 0 0 1.5px var(--p-ink-900);padding-block:var(--sp-12)}
     .ctas .btn-ghost .play{width:28px;height:28px;font-size:var(--fs-xs)}
     .v3 .page-hero--center .hero-body{padding-bottom:calc(var(--sp-24) + var(--page-wave-reach-md))}
-    .v3 .page-feature,.v3 .page-feature:has(.hero__visual){margin-top:calc(var(--page-wave-drop-md) + var(--sp-24))}
+    .v3 .page-feature,.v3 .page-feature:has(.hero__visual){margin-top:calc(var(--page-wave-drop-md) - var(--sp-24))}
+    .v3 .page-feature .hero-photo .frame{aspect-ratio:16/9}
     .v3 .prog-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--grid-gap)}
     .form{grid-template-columns:repeat(2,minmax(0,1fr))}
     .prog-arrow{display:none}

@@ -1,6 +1,6 @@
 # Wise Teck website: audit sheet
 
-Updated 2 January 2027. Covers the new commercial site (local copy, not live yet).
+Updated 2 January 2027. Covers the commercial site, live at wiseteck.dev since 2 January 2027.
 
 Status: **Done** = fixed and checked. **Owner** = needs a decision or a fact from Wise Teck.
 
@@ -47,7 +47,7 @@ Status: **Done** = fixed and checked. **Owner** = needs a decision or a fact fro
 | New articles that answer buyers' questions | Owner | Only 2 articles today. Suggested: website cost, Shopify cost, WhatsApp automation |
 | Google Business Profile and Search Console | Owner | Needs the Wise Teck Google account |
 
-## Step 5. Needed from Wise Teck before launch
+## Step 5. Still needed from Wise Teck
 
 | Item | Why it matters |
 |---|---|

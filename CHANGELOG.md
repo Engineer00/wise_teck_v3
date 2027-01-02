@@ -3,7 +3,13 @@
 The record of work on the Wise-Teck website: what changed, why, and where things stand. Newest first.
 How to run, test and deploy the site: [README.md](README.md) and [DEPLOY.md](DEPLOY.md).
 
-## 2 January 2027: customer wording, portfolio and phone view (not live yet)
+## 2 January 2027: launch check fixes
+
+- Tablets: taller photo at the top of inner pages (16:9) and less empty space above it.
+- Plainer wording in ten places (migration 0027, changes only text that was not edited in the admin).
+- Project titles in Google name the service when it fits.
+
+## 2 January 2027: customer wording, portfolio and phone view (live since 2 January 2027)
 
 - Every page rewritten for customers in Pakistan and abroad; each service page has its own deliverables and questions.
 - Staff augmentation and the 20 / 40 / 80 hour packages are shown, without prices.
